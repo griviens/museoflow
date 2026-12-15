@@ -1,0 +1,2356 @@
+openapi: 3.0.3
+info:
+  title: MuseoFlow REST API
+  version: 1.4.0
+  description: Contratto di progetto per MuseoFlow. API-005 e API-006 sono ritirate. Access JWT per le API riservate,
+    refresh token opaco in cookie HttpOnly per il rinnovo; identificatori delle operazioni stabili e risposte di
+    errore condivise. Swagger UI generata dai controller NestJS durante lo sviluppo.
+servers:
+- url: /api/v1
+  description: Same-origin reverse proxy Next.js → NestJS
+tags:
+- name: Public
+- name: Auth
+- name: Visitor
+- name: Admin
+- name: Operations
+- name: Health
+paths:
+  /public/visits:
+    get:
+      tags:
+      - Public
+      operationId: api001_catalogo_pubblicato
+      summary: API-001 · Catalogo pubblicato
+      description: Elenca visite pubblicate; non richiede autenticazione.
+      security: []
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitListResponse'
+              example:
+                items:
+                - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  title: Percorso delle Collezioni
+                  description: Visita guidata alla collezione permanente.
+                  durationMinutes: 60
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /public/visits/{id}:
+    get:
+      tags:
+      - Public
+      operationId: api002_dettaglio_visita
+      summary: API-002 · Dettaglio visita
+      description: Dettaglio di una visita pubblicata.
+      security: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitPublic'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                title: Percorso delle Collezioni
+                description: Visita guidata alla collezione permanente.
+                durationMinutes: 60
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /public/visits/{id}/slots:
+    get:
+      tags:
+      - Public
+      operationId: api003_disponibilit_e_smart_booking
+      summary: API-003 · Disponibilità e Smart Booking
+      description: La disponibilità e il ranking sono calcolati per la data e i partecipanti indicati.
+      security: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      - in: query
+        name: date
+        required: true
+        schema: &id001
+          type: string
+          format: date
+          example: '2026-12-18'
+      - in: query
+        name: participants
+        required: true
+        schema:
+          type: integer
+          example: 2
+          minimum: 1
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotAvailability'
+              example:
+              - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                capacity: 30
+                remainingSeats: 14
+                projectedOccupancy: 0.6
+                isRecommended: true
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/bookings:
+    post:
+      tags:
+      - Visitor
+      operationId: api004_crea_prenotazione
+      summary: API-004 · Crea prenotazione
+      description: Crea una prenotazione intestata al VISITOR identificato dal JWT; ownership derivata da sub, non
+        dal body.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+            example:
+              slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+              participants: 2
+      responses:
+        '201':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                visitTitle: Percorso delle Collezioni
+                slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                participants: 2
+                status: CONFIRMED
+                createdAt: '2026-12-14T15:00:00Z'
+                qrAvailable: true
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags:
+      - Visitor
+      operationId: api023_elenco_e_storico_personale
+      summary: API-023 · Elenco e storico personale
+      description: Elenca le prenotazioni del solo VISITOR corrente, incluse passate e annullate.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: scope
+        required: false
+        schema:
+          type: string
+          example: history
+          enum:
+          - all
+          - upcoming
+          - history
+          - cancelled
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          example: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          example: 20
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedBookings'
+              example:
+                items:
+                - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  referenceCode: MF-26-00421
+                  visitTitle: Percorso delle Collezioni
+                  slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  startsAt: '2026-12-18T09:00:00Z'
+                  endsAt: '2026-12-18T10:00:00Z'
+                  participants: 2
+                  status: CONFIRMED
+                  createdAt: '2026-12-14T15:00:00Z'
+                  qrAvailable: true
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/login:
+    post:
+      tags:
+      - Auth
+      operationId: api007_accesso
+      summary: API-007 · Accesso
+      description: Verifica le credenziali e restituisce un access JWT nel body; imposta il refresh token opaco
+        nel cookie mf_refresh (HttpOnly).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: visitatore@example.test
+              password: PasswordDiEsempio2026!
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature
+                tokenType: Bearer
+                expiresIn: 900
+                user:
+                  id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  email: visitatore@example.test
+                  displayName: Giulia Rossi
+                  role: VISITOR
+          headers:
+            Set-Cookie:
+              description: Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth
+                e Secure in HTTPS.
+              schema:
+                type: string
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '429':
+          description: Troppe richieste
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: RATE_LIMITED
+                message: Troppe richieste
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: api008_rinnovo_jwt
+      summary: API-008 · Rinnovo access JWT
+      description: Valida il refresh token opaco contro la sessione registrata, ruota il token e restituisce un
+        nuovo access JWT. Verifica Origin sulle richieste cookie.
+      security:
+      - refreshCookie: []
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature
+                tokenType: Bearer
+                expiresIn: 900
+                user:
+                  id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  email: visitatore@example.test
+                  displayName: Giulia Rossi
+                  role: VISITOR
+          headers:
+            Set-Cookie:
+              description: Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth
+                e Secure in HTTPS.
+              schema:
+                type: string
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: api009_logout
+      summary: API-009 · Logout
+      description: Revoca la sessione associata al refresh token opaco, cancella il cookie mf_refresh e non restituisce
+        body.
+      security:
+      - refreshCookie: []
+      responses:
+        '204':
+          description: Operazione completata; nessun body.
+          headers:
+            Set-Cookie:
+              description: Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth
+                e Secure in HTTPS.
+              schema:
+                type: string
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/me:
+    get:
+      tags:
+      - Auth
+      operationId: api010_profilo_autenticato
+      summary: API-010 · Profilo autenticato
+      description: Ritorna il profilo e il ruolo correnti, con stato dell’account verificato lato server.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                email: visitatore@example.test
+                displayName: Giulia Rossi
+                role: VISITOR
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/visits:
+    get:
+      tags:
+      - Admin
+      operationId: api011_visite_backoffice
+      summary: API-011 · Visite backoffice
+      description: Include visite in bozza, pubblicate e archiviate.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VisitAdmin'
+              example:
+              - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                title: Percorso delle Collezioni
+                description: Visita guidata alla collezione permanente.
+                durationMinutes: 60
+                status: PUBLISHED
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - Admin
+      operationId: api012_crea_visita
+      summary: API-012 · Crea visita
+      description: Crea una visita DRAFT.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertVisitRequest'
+            example:
+              title: Percorso delle Collezioni
+              description: Visita guidata alla collezione permanente.
+              durationMinutes: 60
+      responses:
+        '201':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitAdmin'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                title: Percorso delle Collezioni
+                description: Visita guidata alla collezione permanente.
+                durationMinutes: 60
+                status: PUBLISHED
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/visits/{id}:
+    patch:
+      tags:
+      - Admin
+      operationId: api013_aggiorna_visita_e_stato
+      summary: API-013 · Aggiorna visita e stato
+      description: Modifica dati e/o effettua le transizioni previste della visita.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVisitRequest'
+            example: {}
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitAdmin'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                title: Percorso delle Collezioni
+                description: Visita guidata alla collezione permanente.
+                durationMinutes: 60
+                status: PUBLISHED
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/slots:
+    get:
+      tags:
+      - Admin
+      operationId: api014_fasce_backoffice
+      summary: API-014 · Fasce backoffice
+      description: Elenca le fasce amministrative nell’intervallo specificato.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: from
+        required: true
+        schema: *id001
+      - in: query
+        name: to
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SlotAdmin'
+              example:
+              - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                capacity: 30
+                status: OPEN
+                reservedSeats: 16
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - Admin
+      operationId: api015_crea_fascia
+      summary: API-015 · Crea fascia
+      description: Crea una fascia con endsAt derivato dalla durata della visita.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSlotRequest'
+            example:
+              visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+              startsAt: '2026-12-18T09:00:00Z'
+              capacity: 30
+      responses:
+        '201':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotAdmin'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                capacity: 30
+                status: OPEN
+                reservedSeats: 16
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/slots/{id}:
+    patch:
+      tags:
+      - Admin
+      operationId: api016_aggiorna_fascia
+      summary: API-016 · Aggiorna fascia
+      description: Aggiorna fascia salvaguardando capienza e prenotazioni esistenti.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSlotRequest'
+            example: {}
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotAdmin'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                capacity: 30
+                status: OPEN
+                reservedSeats: 16
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/bookings:
+    get:
+      tags:
+      - Operations
+      operationId: api017_ricerca_prenotazioni
+      summary: API-017 · Ricerca prenotazioni
+      description: Ricerca trasversale alle prenotazioni del museo per gli utenti interni.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: from
+        required: false
+        schema: *id001
+      - in: query
+        name: to
+        required: false
+        schema: *id001
+      - in: query
+        name: status
+        required: false
+        schema: &id003
+          type: string
+          example: CONFIRMED
+          enum:
+          - CONFIRMED
+          - CHECKED_IN
+          - CANCELLED
+      - in: query
+        name: reference
+        required: false
+        schema:
+          type: string
+          example: MF-26-00421
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          example: 1
+          minimum: 1
+      - in: query
+        name: pageSize
+        required: false
+        schema:
+          type: integer
+          example: 20
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedBookings'
+              example:
+                items:
+                - id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  referenceCode: MF-26-00421
+                  visitTitle: Percorso delle Collezioni
+                  slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  startsAt: '2026-12-18T09:00:00Z'
+                  endsAt: '2026-12-18T10:00:00Z'
+                  participants: 2
+                  status: CONFIRMED
+                  createdAt: '2026-12-14T15:00:00Z'
+                  qrAvailable: true
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/bookings/{id}/cancel:
+    post:
+      tags:
+      - Operations
+      operationId: api018_annullamento_operativo
+      summary: API-018 · Annullamento operativo
+      description: Annulla una prenotazione confermata, conservandone lo storico.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                visitTitle: Percorso delle Collezioni
+                slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                participants: 2
+                status: CONFIRMED
+                createdAt: '2026-12-14T15:00:00Z'
+                qrAvailable: true
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/qr/resolve:
+    post:
+      tags:
+      - Operations
+      operationId: api019_verifica_qr
+      summary: API-019 · Verifica QR
+      description: Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QrResolveRequest'
+            example:
+              qrPayload: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrResolution'
+              example:
+                bookingId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                visitorName: Giulia Rossi
+                participants: 2
+                visitTitle: Percorso delle Collezioni
+                startsAt: '2026-12-18T09:00:00Z'
+                bookingStatus: CONFIRMED
+                canCheckIn: true
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/check-ins:
+    post:
+      tags:
+      - Operations
+      operationId: api020_registra_ingresso
+      summary: API-020 · Registra ingresso
+      description: Registra una sola volta l’ingresso di gruppo con controllo transazionale.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+            example:
+              method: QR
+              qrPayload: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+      responses:
+        '201':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckInDetail'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                bookingId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                operatorUserId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                method: QR
+                checkedInAt: '2026-12-18T09:00:00Z'
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /admin/dashboard:
+    get:
+      tags:
+      - Admin
+      operationId: api021_dashboard
+      summary: API-021 · Dashboard
+      description: Calcola i KPI delle visite comprese nell’intervallo (filtro per startsAt).
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: from
+        required: true
+        schema: *id001
+      - in: query
+        name: to
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+              example:
+                from: '2026-12-18'
+                to: '2026-12-31'
+                validBookings: 32
+                reservedParticipants: 74
+                checkedInParticipants: 52
+                attendanceRate: 0.703
+                slots:
+                - slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                  startsAt: '2026-12-18T09:00:00Z'
+                  capacity: 30
+                  reservedParticipants: 16
+                  occupancyRate: 0.5333
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /health/ready:
+    get:
+      tags:
+      - Health
+      operationId: api022_healthcheck
+      summary: API-022 · Healthcheck
+      description: Readiness del servizio e della connessione PostgreSQL.
+      security: []
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+              example:
+                status: ok
+        '500':
+          description: Errore imprevisto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: INTERNAL_ERROR
+                message: Errore imprevisto
+                requestId: req-12ca41
+  /me/bookings/{id}:
+    get:
+      tags:
+      - Visitor
+      operationId: api024_dettaglio_prenotazione_propria
+      summary: API-024 · Dettaglio prenotazione propria
+      description: Restituisce una prenotazione esclusivamente se appartiene al VISITOR corrente.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                visitTitle: Percorso delle Collezioni
+                slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                participants: 2
+                status: CONFIRMED
+                createdAt: '2026-12-14T15:00:00Z'
+                qrAvailable: true
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/bookings/{id}/qr:
+    get:
+      tags:
+      - Visitor
+      operationId: api025_recupero_qr
+      summary: API-025 · Recupero QR
+      description: Restituisce il payload del QR per la sola prenotazione propria CONFIRMED.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingQr'
+              example:
+                bookingId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                qrPayload: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+                validUntil: '2026-12-18T10:00:00Z'
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/bookings/{id}/cancel:
+    post:
+      tags:
+      - Visitor
+      operationId: api026_annullamento_personale
+      summary: API-026 · Annullamento personale
+      description: Annulla una prenotazione propria CONFIRMED prima dell’inizio.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      responses:
+        '200':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                referenceCode: MF-26-00421
+                visitTitle: Percorso delle Collezioni
+                slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                startsAt: '2026-12-18T09:00:00Z'
+                endsAt: '2026-12-18T10:00:00Z'
+                participants: 2
+                status: CONFIRMED
+                createdAt: '2026-12-14T15:00:00Z'
+                qrAvailable: true
+        '401':
+          description: Autenticazione assente o non valida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+                message: Autenticazione assente o non valida
+                requestId: req-12ca41
+        '403':
+          description: Operazione non consentita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: FORBIDDEN
+                message: Operazione non consentita
+                requestId: req-12ca41
+        '404':
+          description: Risorsa non trovata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: NOT_FOUND
+                message: Risorsa non trovata
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /auth/register:
+    post:
+      tags:
+      - Auth
+      operationId: api027_registrazione_visitatore
+      summary: API-027 · Registrazione visitatore
+      description: Registra un nuovo utente con ruolo VISITOR; non effettua login automatico.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: visitatore@example.test
+              displayName: Giulia Rossi
+              password: PasswordDiEsempio2026!
+      responses:
+        '201':
+          description: Operazione completata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+              example:
+                id: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                email: visitatore@example.test
+                displayName: Giulia Rossi
+                role: VISITOR
+        '400':
+          description: Richiesta o parametri non validi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: VALIDATION_ERROR
+                message: Richiesta o parametri non validi
+                requestId: req-12ca41
+        '409':
+          description: Conflitto applicativo o stato non valido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: CONFLICT
+                message: Conflitto applicativo o stato non valido
+                requestId: req-12ca41
+        '429':
+          description: Troppe richieste
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                code: RATE_LIMITED
+                message: Troppe richieste
+                requestId: req-12ca41
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Access JWT in Authorization: Bearer'
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: mf_refresh
+      description: Refresh token opaco casuale, conservato in cookie HttpOnly; non è un JWT. Usato solo per refresh
+        e logout sul medesimo origin.
+  schemas:
+    UserProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        email:
+          type: string
+          format: email
+          example: visitatore@example.test
+        displayName:
+          type: string
+          example: Giulia Rossi
+        role:
+          type: string
+          example: VISITOR
+          enum:
+          - VISITOR
+          - OPERATOR
+          - ADMIN
+      required:
+      - id
+      - email
+      - displayName
+      - role
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          example: visitatore@example.test
+        displayName:
+          type: string
+          example: Giulia Rossi
+          minLength: 2
+        password:
+          type: string
+          description: Password di almeno 12 caratteri; mai restituita dalle API.
+          example: PasswordDiEsempio2026!
+          minLength: 12
+      required:
+      - email
+      - displayName
+      - password
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          example: visitatore@example.test
+        password:
+          type: string
+          example: PasswordDiEsempio2026!
+      required:
+      - email
+      - password
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken:
+          type: string
+          description: JWT di accesso; nel browser rimane solo in memoria.
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature
+        tokenType:
+          type: string
+          example: Bearer
+          enum:
+          - Bearer
+        expiresIn:
+          type: integer
+          example: 900
+        user:
+          $ref: '#/components/schemas/UserProfile'
+      required:
+      - accessToken
+      - tokenType
+      - expiresIn
+      - user
+    VisitPublic:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        title:
+          type: string
+          example: Percorso delle Collezioni
+        description:
+          type: string
+          example: Visita guidata alla collezione permanente.
+        durationMinutes:
+          type: integer
+          example: 60
+          minimum: 1
+      required:
+      - id
+      - title
+      - description
+      - durationMinutes
+    VisitListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitPublic'
+      required:
+      - items
+    VisitAdmin:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        title:
+          type: string
+          example: Percorso delle Collezioni
+        description:
+          type: string
+          example: Visita guidata alla collezione permanente.
+        durationMinutes:
+          type: integer
+          example: 60
+          minimum: 1
+        status:
+          type: string
+          example: PUBLISHED
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+      required:
+      - id
+      - title
+      - description
+      - durationMinutes
+      - status
+    SlotAvailability:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        startsAt: &id002
+          type: string
+          format: date-time
+          example: '2026-12-18T09:00:00Z'
+        endsAt:
+          type: string
+          format: date-time
+          example: '2026-12-18T10:00:00Z'
+        capacity:
+          type: integer
+          example: 30
+          minimum: 1
+        remainingSeats:
+          type: integer
+          example: 14
+          minimum: 0
+        projectedOccupancy:
+          type: number
+          example: 0.6
+          minimum: 0
+          maximum: 1
+        isRecommended:
+          type: boolean
+          example: true
+      required:
+      - id
+      - startsAt
+      - endsAt
+      - capacity
+      - remainingSeats
+      - projectedOccupancy
+      - isRecommended
+    SlotAdmin:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        visitTypeId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        startsAt: *id002
+        endsAt:
+          type: string
+          format: date-time
+          example: '2026-12-18T10:00:00Z'
+        capacity:
+          type: integer
+          example: 30
+          minimum: 1
+        status:
+          type: string
+          example: OPEN
+          enum:
+          - OPEN
+          - CLOSED
+          - CANCELLED
+        reservedSeats:
+          type: integer
+          example: 16
+          minimum: 0
+      required:
+      - id
+      - visitTypeId
+      - startsAt
+      - endsAt
+      - capacity
+      - status
+      - reservedSeats
+    CreateBookingRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        slotId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        participants:
+          type: integer
+          example: 2
+          minimum: 1
+      required:
+      - slotId
+      - participants
+    BookingDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        referenceCode:
+          type: string
+          example: MF-26-00421
+        visitTitle:
+          type: string
+          example: Percorso delle Collezioni
+        slotId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        startsAt: *id002
+        endsAt:
+          type: string
+          format: date-time
+          example: '2026-12-18T10:00:00Z'
+        participants:
+          type: integer
+          example: 2
+          minimum: 1
+        status: *id003
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-14T15:00:00Z'
+        qrAvailable:
+          type: boolean
+          example: true
+      required:
+      - id
+      - referenceCode
+      - visitTitle
+      - slotId
+      - startsAt
+      - endsAt
+      - participants
+      - status
+      - createdAt
+      - qrAvailable
+    BookingQr:
+      type: object
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        referenceCode:
+          type: string
+          example: MF-26-00421
+        qrPayload:
+          type: string
+          description: Testo da codificare come QR nel frontend; nessun dato personale.
+          example: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+        validUntil:
+          type: string
+          format: date-time
+          example: '2026-12-18T10:00:00Z'
+      required:
+      - bookingId
+      - referenceCode
+      - qrPayload
+      - validUntil
+    PagedBookings:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingDetail'
+        page:
+          type: integer
+          example: 1
+          minimum: 1
+        pageSize:
+          type: integer
+          example: 20
+          minimum: 1
+        total:
+          type: integer
+          example: 1
+          minimum: 0
+      required:
+      - items
+      - page
+      - pageSize
+      - total
+    UpsertVisitRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          example: Percorso delle Collezioni
+          minLength: 1
+        description:
+          type: string
+          example: Visita guidata alla collezione permanente.
+        durationMinutes:
+          type: integer
+          example: 60
+          minimum: 1
+      required:
+      - title
+      - description
+      - durationMinutes
+    UpdateVisitRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          example: Percorso delle Collezioni
+        description:
+          type: string
+          example: Visita guidata aggiornata.
+        durationMinutes:
+          type: integer
+          example: 60
+          minimum: 1
+        status:
+          type: string
+          example: PUBLISHED
+          enum:
+          - DRAFT
+          - PUBLISHED
+          - ARCHIVED
+      description: Almeno un campo. Le transizioni di stato sono validate dal backend.
+    CreateSlotRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        visitTypeId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        startsAt: *id002
+        capacity:
+          type: integer
+          example: 30
+          minimum: 1
+      required:
+      - visitTypeId
+      - startsAt
+      - capacity
+    UpdateSlotRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        startsAt: *id002
+        capacity:
+          type: integer
+          example: 30
+          minimum: 1
+        status:
+          type: string
+          example: CLOSED
+          enum:
+          - OPEN
+          - CLOSED
+          - CANCELLED
+      description: Almeno un campo. endsAt deriva dalla durata della visita.
+    QrResolveRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        qrPayload:
+          type: string
+          example: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+      required:
+      - qrPayload
+    QrResolution:
+      type: object
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        referenceCode:
+          type: string
+          example: MF-26-00421
+        visitorName:
+          type: string
+          example: Giulia Rossi
+        participants:
+          type: integer
+          example: 2
+          minimum: 1
+        visitTitle:
+          type: string
+          example: Percorso delle Collezioni
+        startsAt: *id002
+        bookingStatus: *id003
+        canCheckIn:
+          type: boolean
+          example: true
+      required:
+      - bookingId
+      - referenceCode
+      - visitorName
+      - participants
+      - visitTitle
+      - startsAt
+      - bookingStatus
+      - canCheckIn
+    CheckInRequest:
+      oneOf:
+      - $ref: '#/components/schemas/CheckInByQr'
+      - $ref: '#/components/schemas/CheckInById'
+      description: Fornire qrPayload per scansione o bookingId per verifica manuale.
+    CheckInByQr:
+      type: object
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          example: QR
+          enum:
+          - QR
+        qrPayload:
+          type: string
+          example: MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url
+      required:
+      - method
+      - qrPayload
+    CheckInById:
+      type: object
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+          example: MANUAL
+          enum:
+          - MANUAL
+        bookingId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+      required:
+      - method
+      - bookingId
+    CheckInDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        bookingId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        operatorUserId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        method:
+          type: string
+          example: QR
+          enum:
+          - QR
+          - MANUAL
+        checkedInAt: *id002
+      required:
+      - id
+      - bookingId
+      - operatorUserId
+      - method
+      - checkedInAt
+    DashboardResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        from: *id001
+        to:
+          type: string
+          format: date
+          example: '2026-12-31'
+        validBookings:
+          type: integer
+          example: 32
+          minimum: 0
+        reservedParticipants:
+          type: integer
+          example: 74
+          minimum: 0
+        checkedInParticipants:
+          type: integer
+          example: 52
+          minimum: 0
+        attendanceRate:
+          type: number
+          example: 0.703
+          nullable: true
+          minimum: 0
+          maximum: 1
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotOccupancy'
+      required:
+      - from
+      - to
+      - validBookings
+      - reservedParticipants
+      - checkedInParticipants
+      - attendanceRate
+      - slots
+    SlotOccupancy:
+      type: object
+      additionalProperties: false
+      properties:
+        slotId:
+          type: string
+          format: uuid
+          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+        startsAt: *id002
+        capacity:
+          type: integer
+          example: 30
+        reservedParticipants:
+          type: integer
+          example: 16
+        occupancyRate:
+          type: number
+          example: 0.5333
+      required:
+      - slotId
+      - startsAt
+      - capacity
+      - reservedParticipants
+      - occupancyRate
+    HealthStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          example: ok
+          enum:
+          - ok
+      required:
+      - status
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          example: CAPACITY_EXCEEDED
+        message:
+          type: string
+          example: Posti non più disponibili per la fascia selezionata.
+        requestId:
+          type: string
+          example: req-12ca41
+        details:
+          type: array
+          example:
+          - 'slotId: disponibilità insufficiente'
+          items:
+            type: string
+      required:
+      - code
+      - message
+      - requestId
+  responses:
+    InternalError:
+      description: Errore interno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: INTERNAL_ERROR
+            message: Errore imprevisto.
+            requestId: req-12ca41
