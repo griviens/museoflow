@@ -1,0 +1,6 @@
+digraph G {rankdir=LR;graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
+  start[shape=circle,label="",width=.16,fillcolor="#22384e"];
+  draft[label="DRAFT"];published[label="PUBLISHED",fillcolor="#e5f4ed"];archived[label="ARCHIVED",fillcolor="#fff1ee",peripheries=2];
+  start->draft[label="VISIT_CREATED"];draft->published[label="VISIT_PUBLISHED"];published->archived[label="VISIT_ARCHIVED"];draft->archived[label="VISIT_ARCHIVED"];
+  draft->draft[label="VISIT_UPDATED"];published->published[label="VISIT_UPDATED\n[no impacted slots]"];
+}

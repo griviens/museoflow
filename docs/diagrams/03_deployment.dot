@@ -1,0 +1,10 @@
+digraph G {rankdir=TB; graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
+  client[label="Browser web / Smartphone\nHTTPS remoto · localhost locale",fillcolor="#edf5fa"];
+  subgraph cluster_compose {label="Docker Compose · host portabile";style="rounded";color="#a4b8c8";bgcolor="#fbfdff";
+    fe[label="frontend\nNext.js :3000\nPorta host 3000"]; be[label="backend\nNestJS :3001\nNon esposto all'host"];db[label="db\nPostgreSQL :5432\nVolume postgres_data",shape=cylinder,fillcolor="#e9f4ec"];
+    fe -> be[label="proxy HTTP /api/v1"];be->db[label="TCP privato"];
+  }
+  client -> fe[label="same origin"];
+  vol[label="Volume persistente\npostgres_data",shape=folder,fillcolor="#fff8e9"];
+  db->vol[style=dashed];
+}

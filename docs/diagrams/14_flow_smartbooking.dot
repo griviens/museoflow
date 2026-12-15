@@ -1,0 +1,20 @@
+digraph G {rankdir=TB; graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];node [shape=box]; start [shape=circle,style=filled,fillcolor="#203448",label="",width=.18]; done [shape=doublecircle,style=filled,fillcolor="#203448",label="",width=.20];
+filter[label="Filtrare visita e data;
+posti residui >= richiesti",shape=box];
+none[label="Esistono fasce idonee?",shape=diamond,fillcolor="#fff7e6",color="#c7a46d",fontsize=10];
+rank[label="Calcolare (impegnati + richiesti)
+/ capienza",shape=box];
+order[label="Ordinare per valore crescente;
+parità per preferenza oraria",shape=box];
+show[label="Mostrare prima fascia suggerita
+e alternative",shape=box];
+empty[label="Nessuna disponibilità",shape=box,fillcolor="#ffece8"];
+start -> filter;
+filter -> none;
+none -> rank[label="Sì"];
+none -> empty[label="No"];
+rank -> order;
+order -> show;
+show -> done;
+empty -> done;
+}

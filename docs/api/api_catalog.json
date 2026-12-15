@@ -1,0 +1,2493 @@
+[
+  {
+    "id": "API-001",
+    "method": "GET",
+    "path": "/public/visits",
+    "note": "Elenca visite pubblicate; non richiede autenticazione.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VisitListResponse"
+            },
+            "example": {
+              "items": [
+                {
+                  "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "title": "Percorso delle Collezioni",
+                  "description": "Visita guidata alla collezione permanente.",
+                  "durationMinutes": 60
+                }
+              ]
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [],
+    "params": []
+  },
+  {
+    "id": "API-002",
+    "method": "GET",
+    "path": "/public/visits/{id}",
+    "note": "Dettaglio di una visita pubblicata.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VisitPublic"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "title": "Percorso delle Collezioni",
+              "description": "Visita guidata alla collezione permanente.",
+              "durationMinutes": 60
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-003",
+    "method": "GET",
+    "path": "/public/visits/{id}/slots",
+    "note": "La disponibilità e il ranking sono calcolati per la data e i partecipanti indicati.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SlotAvailability"
+              }
+            },
+            "example": [
+              {
+                "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "startsAt": "2026-12-18T09:00:00Z",
+                "endsAt": "2026-12-18T10:00:00Z",
+                "capacity": 30,
+                "remainingSeats": 14,
+                "projectedOccupancy": 0.6,
+                "isRecommended": true
+              }
+            ]
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      },
+      {
+        "in": "query",
+        "name": "date",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      },
+      {
+        "in": "query",
+        "name": "participants",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "example": 2,
+          "minimum": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-004",
+    "method": "POST",
+    "path": "/me/bookings",
+    "note": "Crea una prenotazione intestata al VISITOR identificato dal JWT; ownership derivata da sub, non dal body.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/CreateBookingRequest"
+          },
+          "example": {
+            "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+            "participants": 2
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BookingDetail"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "visitTitle": "Percorso delle Collezioni",
+              "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "participants": 2,
+              "status": "CONFIRMED",
+              "createdAt": "2026-12-14T15:00:00Z",
+              "qrAvailable": true
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-007",
+    "method": "POST",
+    "path": "/auth/login",
+    "note": "Verifica le credenziali e restituisce un access JWT nel body; imposta il refresh token opaco nel cookie mf_refresh (HttpOnly).",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/LoginRequest"
+          },
+          "example": {
+            "email": "visitatore@example.test",
+            "password": "PasswordDiEsempio2026!"
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthResponse"
+            },
+            "example": {
+              "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "user": {
+                "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "email": "visitatore@example.test",
+                "displayName": "Giulia Rossi",
+                "role": "VISITOR"
+              }
+            }
+          }
+        },
+        "headers": {
+          "Set-Cookie": {
+            "description": "Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in HTTPS.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "429": {
+        "description": "Troppe richieste",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "RATE_LIMITED",
+              "message": "Troppe richieste",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [],
+    "params": []
+  },
+  {
+    "id": "API-008",
+    "method": "POST",
+    "path": "/auth/refresh",
+    "note": "Valida il refresh token opaco contro la sessione registrata, ruota il token e restituisce un nuovo access JWT. Verifica Origin sulle richieste cookie.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AuthResponse"
+            },
+            "example": {
+              "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example.signature",
+              "tokenType": "Bearer",
+              "expiresIn": 900,
+              "user": {
+                "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "email": "visitatore@example.test",
+                "displayName": "Giulia Rossi",
+                "role": "VISITOR"
+              }
+            }
+          }
+        },
+        "headers": {
+          "Set-Cookie": {
+            "description": "Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in HTTPS.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "refreshCookie": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-009",
+    "method": "POST",
+    "path": "/auth/logout",
+    "note": "Revoca la sessione associata al refresh token opaco, cancella il cookie mf_refresh e non restituisce body.",
+    "request": null,
+    "responses": {
+      "204": {
+        "description": "Operazione completata; nessun body.",
+        "headers": {
+          "Set-Cookie": {
+            "description": "Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in HTTPS.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "refreshCookie": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-010",
+    "method": "GET",
+    "path": "/auth/me",
+    "note": "Ritorna il profilo e il ruolo correnti, con stato dell’account verificato lato server.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UserProfile"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "email": "visitatore@example.test",
+              "displayName": "Giulia Rossi",
+              "role": "VISITOR"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-011",
+    "method": "GET",
+    "path": "/admin/visits",
+    "note": "Include visite in bozza, pubblicate e archiviate.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/VisitAdmin"
+              }
+            },
+            "example": [
+              {
+                "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "title": "Percorso delle Collezioni",
+                "description": "Visita guidata alla collezione permanente.",
+                "durationMinutes": 60,
+                "status": "PUBLISHED"
+              }
+            ]
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-012",
+    "method": "POST",
+    "path": "/admin/visits",
+    "note": "Crea una visita DRAFT.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/UpsertVisitRequest"
+          },
+          "example": {
+            "title": "Percorso delle Collezioni",
+            "description": "Visita guidata alla collezione permanente.",
+            "durationMinutes": 60
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VisitAdmin"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "title": "Percorso delle Collezioni",
+              "description": "Visita guidata alla collezione permanente.",
+              "durationMinutes": 60,
+              "status": "PUBLISHED"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-013",
+    "method": "PATCH",
+    "path": "/admin/visits/{id}",
+    "note": "Modifica dati e/o effettua le transizioni previste della visita.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/UpdateVisitRequest"
+          },
+          "example": {}
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/VisitAdmin"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "title": "Percorso delle Collezioni",
+              "description": "Visita guidata alla collezione permanente.",
+              "durationMinutes": 60,
+              "status": "PUBLISHED"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-014",
+    "method": "GET",
+    "path": "/admin/slots",
+    "note": "Elenca le fasce amministrative nell’intervallo specificato.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SlotAdmin"
+              }
+            },
+            "example": [
+              {
+                "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                "startsAt": "2026-12-18T09:00:00Z",
+                "endsAt": "2026-12-18T10:00:00Z",
+                "capacity": 30,
+                "status": "OPEN",
+                "reservedSeats": 16
+              }
+            ]
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "query",
+        "name": "from",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      },
+      {
+        "in": "query",
+        "name": "to",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-015",
+    "method": "POST",
+    "path": "/admin/slots",
+    "note": "Crea una fascia con endsAt derivato dalla durata della visita.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/CreateSlotRequest"
+          },
+          "example": {
+            "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+            "startsAt": "2026-12-18T09:00:00Z",
+            "capacity": 30
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SlotAdmin"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "capacity": 30,
+              "status": "OPEN",
+              "reservedSeats": 16
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-016",
+    "method": "PATCH",
+    "path": "/admin/slots/{id}",
+    "note": "Aggiorna fascia salvaguardando capienza e prenotazioni esistenti.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/UpdateSlotRequest"
+          },
+          "example": {}
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SlotAdmin"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "capacity": 30,
+              "status": "OPEN",
+              "reservedSeats": 16
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-017",
+    "method": "GET",
+    "path": "/admin/bookings",
+    "note": "Ricerca trasversale alle prenotazioni del museo per gli utenti interni.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PagedBookings"
+            },
+            "example": {
+              "items": [
+                {
+                  "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "referenceCode": "MF-26-00421",
+                  "visitTitle": "Percorso delle Collezioni",
+                  "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "startsAt": "2026-12-18T09:00:00Z",
+                  "endsAt": "2026-12-18T10:00:00Z",
+                  "participants": 2,
+                  "status": "CONFIRMED",
+                  "createdAt": "2026-12-14T15:00:00Z",
+                  "qrAvailable": true
+                }
+              ],
+              "page": 1,
+              "pageSize": 20,
+              "total": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "query",
+        "name": "from",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      },
+      {
+        "in": "query",
+        "name": "to",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      },
+      {
+        "in": "query",
+        "name": "status",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "example": "CONFIRMED",
+          "enum": [
+            "CONFIRMED",
+            "CHECKED_IN",
+            "CANCELLED"
+          ]
+        }
+      },
+      {
+        "in": "query",
+        "name": "reference",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "example": "MF-26-00421"
+        }
+      },
+      {
+        "in": "query",
+        "name": "page",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        }
+      },
+      {
+        "in": "query",
+        "name": "pageSize",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "example": 20,
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-018",
+    "method": "POST",
+    "path": "/admin/bookings/{id}/cancel",
+    "note": "Annulla una prenotazione confermata, conservandone lo storico.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BookingDetail"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "visitTitle": "Percorso delle Collezioni",
+              "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "participants": 2,
+              "status": "CONFIRMED",
+              "createdAt": "2026-12-14T15:00:00Z",
+              "qrAvailable": true
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-019",
+    "method": "POST",
+    "path": "/admin/qr/resolve",
+    "note": "Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/QrResolveRequest"
+          },
+          "example": {
+            "qrPayload": "MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url"
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/QrResolution"
+            },
+            "example": {
+              "bookingId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "visitorName": "Giulia Rossi",
+              "participants": 2,
+              "visitTitle": "Percorso delle Collezioni",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "bookingStatus": "CONFIRMED",
+              "canCheckIn": true
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-020",
+    "method": "POST",
+    "path": "/admin/check-ins",
+    "note": "Registra una sola volta l’ingresso di gruppo con controllo transazionale.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/CheckInRequest"
+          },
+          "example": {
+            "method": "QR",
+            "qrPayload": "MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url"
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CheckInDetail"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "bookingId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "operatorUserId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "method": "QR",
+              "checkedInAt": "2026-12-18T09:00:00Z"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": []
+  },
+  {
+    "id": "API-021",
+    "method": "GET",
+    "path": "/admin/dashboard",
+    "note": "Calcola i KPI delle visite comprese nell’intervallo (filtro per startsAt).",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/DashboardResponse"
+            },
+            "example": {
+              "from": "2026-12-18",
+              "to": "2026-12-31",
+              "validBookings": 32,
+              "reservedParticipants": 74,
+              "checkedInParticipants": 52,
+              "attendanceRate": 0.703,
+              "slots": [
+                {
+                  "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "startsAt": "2026-12-18T09:00:00Z",
+                  "capacity": 30,
+                  "reservedParticipants": 16,
+                  "occupancyRate": 0.5333
+                }
+              ]
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "query",
+        "name": "from",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      },
+      {
+        "in": "query",
+        "name": "to",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "date",
+          "example": "2026-12-18"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-022",
+    "method": "GET",
+    "path": "/health/ready",
+    "note": "Readiness del servizio e della connessione PostgreSQL.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HealthStatus"
+            },
+            "example": {
+              "status": "ok"
+            }
+          }
+        }
+      },
+      "500": {
+        "description": "Errore imprevisto",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "INTERNAL_ERROR",
+              "message": "Errore imprevisto",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      }
+    },
+    "security": [],
+    "params": []
+  },
+  {
+    "id": "API-023",
+    "method": "GET",
+    "path": "/me/bookings",
+    "note": "Elenca le prenotazioni del solo VISITOR corrente, incluse passate e annullate.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/PagedBookings"
+            },
+            "example": {
+              "items": [
+                {
+                  "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "referenceCode": "MF-26-00421",
+                  "visitTitle": "Percorso delle Collezioni",
+                  "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "startsAt": "2026-12-18T09:00:00Z",
+                  "endsAt": "2026-12-18T10:00:00Z",
+                  "participants": 2,
+                  "status": "CONFIRMED",
+                  "createdAt": "2026-12-14T15:00:00Z",
+                  "qrAvailable": true
+                }
+              ],
+              "page": 1,
+              "pageSize": 20,
+              "total": 1
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "query",
+        "name": "scope",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "example": "history",
+          "enum": [
+            "all",
+            "upcoming",
+            "history",
+            "cancelled"
+          ]
+        }
+      },
+      {
+        "in": "query",
+        "name": "page",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "example": 1,
+          "minimum": 1
+        }
+      },
+      {
+        "in": "query",
+        "name": "pageSize",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "example": 20,
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-024",
+    "method": "GET",
+    "path": "/me/bookings/{id}",
+    "note": "Restituisce una prenotazione esclusivamente se appartiene al VISITOR corrente.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BookingDetail"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "visitTitle": "Percorso delle Collezioni",
+              "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "participants": 2,
+              "status": "CONFIRMED",
+              "createdAt": "2026-12-14T15:00:00Z",
+              "qrAvailable": true
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-025",
+    "method": "GET",
+    "path": "/me/bookings/{id}/qr",
+    "note": "Restituisce il payload del QR per la sola prenotazione propria CONFIRMED.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BookingQr"
+            },
+            "example": {
+              "bookingId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "qrPayload": "MF1.9a2c2d61-bde2-45c9-bc8f-afc30e7f7001.hmacBase64url",
+              "validUntil": "2026-12-18T10:00:00Z"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-026",
+    "method": "POST",
+    "path": "/me/bookings/{id}/cancel",
+    "note": "Annulla una prenotazione propria CONFIRMED prima dell’inizio.",
+    "request": null,
+    "responses": {
+      "200": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/BookingDetail"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "referenceCode": "MF-26-00421",
+              "visitTitle": "Percorso delle Collezioni",
+              "slotId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "startsAt": "2026-12-18T09:00:00Z",
+              "endsAt": "2026-12-18T10:00:00Z",
+              "participants": 2,
+              "status": "CONFIRMED",
+              "createdAt": "2026-12-14T15:00:00Z",
+              "qrAvailable": true
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Autenticazione assente o non valida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "UNAUTHENTICATED",
+              "message": "Autenticazione assente o non valida",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Operazione non consentita",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "FORBIDDEN",
+              "message": "Operazione non consentita",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Risorsa non trovata",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "NOT_FOUND",
+              "message": "Risorsa non trovata",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [
+      {
+        "bearerAuth": []
+      }
+    ],
+    "params": [
+      {
+        "in": "path",
+        "name": "id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+        }
+      }
+    ]
+  },
+  {
+    "id": "API-027",
+    "method": "POST",
+    "path": "/auth/register",
+    "note": "Registra un nuovo utente con ruolo VISITOR; non effettua login automatico.",
+    "request": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/RegisterRequest"
+          },
+          "example": {
+            "email": "visitatore@example.test",
+            "displayName": "Giulia Rossi",
+            "password": "PasswordDiEsempio2026!"
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": {
+        "description": "Operazione completata.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UserProfile"
+            },
+            "example": {
+              "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+              "email": "visitatore@example.test",
+              "displayName": "Giulia Rossi",
+              "role": "VISITOR"
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Richiesta o parametri non validi",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "VALIDATION_ERROR",
+              "message": "Richiesta o parametri non validi",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflitto applicativo o stato non valido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "CONFLICT",
+              "message": "Conflitto applicativo o stato non valido",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "429": {
+        "description": "Troppe richieste",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": "RATE_LIMITED",
+              "message": "Troppe richieste",
+              "requestId": "req-12ca41"
+            }
+          }
+        }
+      },
+      "500": {
+        "$ref": "#/components/responses/InternalError"
+      }
+    },
+    "security": [],
+    "params": []
+  }
+]

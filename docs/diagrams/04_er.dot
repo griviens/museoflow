@@ -1,0 +1,12 @@
+digraph G {rankdir=LR; splines=polyline;graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
+ node [shape=record,style="filled",fillcolor="#f7f9fc",fontsize=10,margin="0.06,0.04"];
+ users[label="{users|PK id : uuid\lemail : text (UQ)\ldisplay_name : text\lpassword_hash : text\lrole : enum\lis_active : bool\l}"];
+ sessions[label="{auth_sessions|PK id : uuid\lFK user_id\lrefresh_token_hash : char(64)\lexpires_at / revoked_at\l}"];
+ visits[label="{visit_types|PK id : uuid\ltitle / description\lduration_minutes\lstatus\l}"];
+ slots[label="{visit_slots|PK id : uuid\lFK visit_type_id\lstarts_at / ends_at\lcapacity / status\l}"];
+ bookings[label="{bookings|PK id : uuid\lFK visitor_user_id\lFK slot_id\lreference_code (UQ)\lparticipants / status\lcancelled_at / checked_in_at\l}"];
+ checkins[label="{check_ins|PK id : uuid\lFK booking_id (UQ)\lFK operator_user_id\lmethod / checked_in_at\l}"];
+ events[label="{booking_events|PK id : uuid\lFK booking_id\lFK actor_user_id\levent_type / occurred_at\l}"];
+ edge [dir=forward,arrowhead=normal,arrowsize=0.55];
+ users -> sessions[label="1 : N"];users -> bookings[label="1 : N (VISITOR)"];visits->slots[label="1 : N"];slots->bookings[label="1 : N"];bookings->checkins[label="1 : 0..1"];bookings->events[label="1 : N"];users->checkins[label="1 : N (STAFF)"];users->events[label="1 : N"];
+}
