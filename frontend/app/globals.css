@@ -25,7 +25,20 @@ a:focus-visible { outline: 3px solid #28756a; outline-offset: 6px; }
 .actions button { padding: 7px 10px; }
 .notice { padding: 12px; background: #e2eee8; border-radius: 8px; }
 .notice.error { background: #f7e3de; }
+.scope-filter { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+.scope-filter select { padding: 9px; border: 1px solid #879c96; border-radius: 6px; font: inherit; background: white; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, .8fr); gap: 20px; align-items: start; }
+.booking-list { display: grid; gap: 14px; }
+.booking-card, .booking-detail, .empty-state { padding: 20px; border: 1px solid #d5d9d1; border-radius: 12px; background: #fffefa; }
+.booking-card h2, .booking-detail h2 { margin: 8px 0; font-size: 1.3rem; }
+.booking-card p, .booking-detail p { margin: 8px 0; }
+.booking-detail { position: sticky; top: 20px; }
+.close-detail { float: right; border: 0; background: transparent; font-size: 1.5rem; cursor: pointer; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.pagination button { padding: 8px 12px; border: 1px solid #315e54; border-radius: 6px; background: #fffefa; color: inherit; font: inherit; cursor: pointer; }
+.pagination button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 620px) { .catalog { padding: 20px; } .slot-list li, .admin-row { flex-direction: column; } }
+@media (max-width: 760px) { .booking-layout { grid-template-columns: 1fr; } .booking-detail { position: static; } }
 .identity { max-width: 520px; margin-top: 6vh; }
 .back { display: inline-block; margin-bottom: 48px; }
 .identity h1 { font-size: clamp(2.4rem, 6vw, 3.5rem); }

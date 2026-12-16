@@ -5,7 +5,7 @@ export function setup(app: INestApplication) {
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
   const config = new DocumentBuilder().setTitle('MuseoFlow REST API').setVersion('1.4.0')
-    .setDescription('Contratto incrementale: API-001–003, API-007–010, API-011–016, API-022 e API-027 sono implementate. Smart Booking restituisce disponibilità e occupazione proiettata; il ranking sarà aggiunto nell’INC-05.')
+    .setDescription('Contratto incrementale: API-001–004, API-007–016, API-022–024, API-026–027 sono implementate. API-025 e il check-in restano nell’INC-04; il ranking Smart Booking resta nell’INC-05.')
     .addServer('/api/v1')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearerAuth')
     .addCookieAuth('mf_refresh', { type: 'apiKey', in: 'cookie' }, 'refreshCookie')

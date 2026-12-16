@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { FormEvent, useEffect, useState } from 'react';
 import { login, logout, profile, register, scheduleRenewal, type Profile } from './auth-client';
 
@@ -25,7 +26,7 @@ export default function AuthPage() {
     <a className="back" href="/">← MuseoFlow</a>
     <p className="label">AREA PERSONALE · INCREMENTO IDENTITY</p>
     <h1>{user ? 'Il tuo profilo' : mode === 'login' ? 'Bentornato.' : 'Crea il tuo account.'}</h1>
-    {user ? <section className="profile" aria-live="polite"><p><strong>{user.displayName}</strong></p><p>{user.email}</p><p>Ruolo: {user.role}</p><button disabled={busy} onClick={signOut}>Esci</button></section> : <>
+    {user ? <section className="profile" aria-live="polite"><p><strong>{user.displayName}</strong></p><p>{user.email}</p><p>Ruolo: {user.role}</p>{user.role === 'VISITOR' && <Link href="/account/bookings">Le mie prenotazioni</Link>}<button disabled={busy} onClick={signOut}>Esci</button></section> : <>
       <div className="tabs"><button aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setMessage(''); }}>Accedi</button><button aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setMessage(''); }}>Registrati</button></div>
       <form onSubmit={submit}>
         {mode === 'register' && <label>Nome visualizzato<input autoComplete="name" required minLength={2} maxLength={120} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>}

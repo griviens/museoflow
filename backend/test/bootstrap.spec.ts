@@ -46,6 +46,9 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths).toHaveProperty('/public/visits/{id}/slots');
     expect(body.paths).toHaveProperty('/admin/visits');
     expect(body.paths).toHaveProperty('/admin/slots');
+    expect(body.paths).toHaveProperty('/me/bookings');
+    expect(body.paths).toHaveProperty('/me/bookings/{id}');
+    expect(body.paths).toHaveProperty('/me/bookings/{id}/cancel');
     expect(body.servers).toEqual([{ url: '/api/v1' }]);
     const operation = body.paths['/health/ready'].get;
     const expected = baseline.paths['/health/ready'].get;
@@ -82,12 +85,17 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
       ['/admin/slots', 'get', 'api014_fasce_backoffice', ['200','400','401','403','500']],
       ['/admin/slots', 'post', 'api015_crea_fascia', ['201','400','401','403','404','409','500']],
       ['/admin/slots/{id}', 'patch', 'api016_aggiorna_fascia', ['200','400','401','403','404','409','500']],
+      ['/me/bookings', 'post', 'api004_crea_prenotazione', ['201','400','401','403','404','409','500']],
+      ['/me/bookings', 'get', 'api023_elenco_e_storico_personale', ['200','400','401','403','500']],
+      ['/me/bookings/{id}', 'get', 'api024_dettaglio_prenotazione_propria', ['200','401','403','404','500']],
+      ['/me/bookings/{id}/cancel', 'post', 'api026_annullamento_personale', ['200','401','403','404','409','500']],
     ];
     for (const [path, method, operationId, statuses] of expected) {
       const operation = body.paths[path][method];
       expect(operation.operationId).toBe(operationId);
       expect(Object.keys(operation.responses).sort()).toEqual(statuses.sort());
       if (path.startsWith('/admin')) expect(operation.security).toEqual([{ bearerAuth: [] }]);
+      if (path.startsWith('/me/')) expect(operation.security).toEqual([{ bearerAuth: [] }]);
     }
     expect(body.paths['/public/visits'].get.responses['200'].content['application/json'].schema.$ref).toBe('#/components/schemas/VisitListResponse');
     expect(body.paths['/public/visits/{id}/slots'].get.responses['200'].content['application/json'].schema.items.$ref).toBe('#/components/schemas/SlotAvailability');
@@ -97,12 +105,16 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants']);
     expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to']);
     expect(body.components.schemas.VisitAdmin.properties.title).toMatchObject({ minLength: 1, maxLength: 160 });
+    expect(body.paths['/me/bookings'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateBookingRequest');
+    expect(body.paths['/me/bookings'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/BookingDetail');
+    expect(body.paths['/me/bookings'].get.responses['200'].content['application/json'].schema.$ref).toBe('#/components/schemas/PagedBookings');
   });
   it('rende Swagger UI raggiungibile', async () => {
     await request(app.getHttpServer()).get('/api/v1/docs/').expect(200).expect(/swagger-ui/);
   });
-  it('non espone prenotazioni appartenenti agli incrementi successivi', async () => {
-    await request(app.getHttpServer()).post('/api/v1/me/bookings').expect(404);
+  it('non espone QR e check-in appartenenti agli incrementi successivi', async () => {
+    await request(app.getHttpServer()).get('/api/v1/me/bookings/00000000-0000-4000-8000-000000000001/qr').expect(404);
+    await request(app.getHttpServer()).post('/api/v1/check-in/qr/verify').expect(404);
   });
 });
 

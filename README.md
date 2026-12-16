@@ -1,10 +1,10 @@
-# MuseoFlow — Incrementi 0–2
+# MuseoFlow — Incrementi 0–3
 
 Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
-profili applicativi e catalogo delle visite con gestione amministrativa delle
-fasce. Operative le API API-001–003, API-007–016, API-022 e API-027. Gli account
-pubblici sono sempre `VISITOR`; prenotazioni, QR, ranking Smart Booking e
-dashboard restano per incrementi successivi.
+profili applicativi, catalogo pubblico, backoffice e prenotazioni personali.
+Operative le API API-001–004, API-007–016, API-022–024, API-026–027. Gli account
+pubblici sono sempre `VISITOR`; QR, check-in, ranking Smart Booking e dashboard
+restano per incrementi successivi.
 
 ## Configurazione e avvio
 
@@ -31,12 +31,14 @@ docker compose ps
 python3 scripts/smoke_bootstrap.py http://localhost:3000
 python3 scripts/smoke_identity.py http://localhost:3000
 python3 scripts/smoke_catalog.py http://localhost:3000
+python3 scripts/smoke_bookings.py http://localhost:3000
 ```
 
 - Portale: <http://localhost:3000>
 - Area di registrazione/accesso: <http://localhost:3000/auth>
 - Catalogo pubblico: <http://localhost:3000/visits>
 - Backoffice catalogo: <http://localhost:3000/admin/catalog>
+- Area personale: <http://localhost:3000/account/bookings>
 - Readiness: <http://localhost:3000/api/v1/health/ready>
 - Swagger UI: <http://localhost:3000/api/v1/docs/>
 - OpenAPI live: <http://localhost:3000/api/v1/docs/openapi.json>
@@ -92,12 +94,15 @@ utenze di esempio se non configurate.
 
 `npm test` esegue Jest/Supertest contro NestJS con il database simulato. Copre
 TA-01, TA-03, TA-04, TA-15, TA-16, TA-18, riuso token, Origin, rate limit,
-Swagger e guard di ruolo. TA-02 resta parziale: data, partecipanti e disponibilità
+TA-05 parziale, TA-06, TA-07, TA-08 e TA-09, Swagger e guard di ruolo. TA-02 resta parziale: data, partecipanti e disponibilità
 sono filtrati; il ranking sarà aggiunto nell’incremento 5.
 `smoke_identity.py` percorre anche i flussi HTTP reali attraverso Compose e quindi
 usa PostgreSQL e il proxy Next, inclusa una rotazione refresh concorrente. `verify:contracts` controlla la baseline OpenAPI
 statica e la tracciabilità documentale; le API non implementate restano fuori
 perimetro.
+`smoke_bookings.py` crea due visitatori temporanei e verifica sul database la
+contesa dell’ultimo posto: una richiesta ha 201, l’altra 409; poi prova ownership,
+storico, annullamento e disponibilità aggiornata.
 
 L’incremento 2 non richiede una nuova migration: `visit_types`, `visit_slots` e
 `bookings` erano già state create dalla migration Bootstrap con i campi necessari.
@@ -106,9 +111,18 @@ interpreta le date nel fuso `Europe/Rome` e restituisce timestamp ISO in UTC.
 L’API pubblica calcola i posti residui sommando i partecipanti `CONFIRMED` e
 `CHECKED_IN`; `isRecommended` resta `false` finché non sarà introdotto il ranking.
 Le verifiche eseguite su questo incremento sono `npm run lint`, `npm run build`,
-`npm test --workspace backend -- --runInBand` (17 test), `npm run verify:contracts`,
+`npm test --workspace backend -- --runInBand` (23 test), `npm run verify:contracts`,
 `docker compose up --build -d --wait --wait-timeout 180` e
-`python3 scripts/smoke_catalog.py http://localhost:3000`.
+`python3 scripts/smoke_catalog.py http://localhost:3000`,
+`python3 scripts/smoke_bookings.py http://localhost:3000`.
+
+L’incremento 3 non richiede migration aggiuntive: `bookings` e `booking_events`
+erano già nella migration Bootstrap. Ogni creazione e annullamento salva evento e
+stato in un’unica transazione; la conferma blocca la riga `visit_slots`, ricalcola
+i posti `CONFIRMED`/`CHECKED_IN` e restituisce 409 se il residuo non basta. Lo
+script `smoke_bookings.py` testa sul database Compose la contesa concorrente
+sull’ultimo posto con due visitatori e verifica proprietà, storico e rilascio
+dei posti dopo l’annullamento.
 
 Il rate limit login/registrazione è per email, in memoria nel processo NestJS:
 5 tentativi in 15 minuti; il conteggio si azzera al successo. È adeguato alla
@@ -163,9 +177,29 @@ curl -i 'http://localhost:3000/api/v1/admin/slots?from=2026-12-18&to=2026-12-18'
   -H 'Authorization: Bearer <accessToken-della-risposta-login>'
 ```
 
+Con accesso di un VISITOR, le prenotazioni si verificano così:
+
+```bash
+VISITOR_TOKEN='<accessToken-visitatore>'
+BOOKING_SLOT_ID='<id-fascia>'
+curl -i -X POST http://localhost:3000/api/v1/me/bookings \
+  -H "Authorization: Bearer $VISITOR_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d "{\"slotId\":\"$BOOKING_SLOT_ID\",\"participants\":2}"
+curl -i 'http://localhost:3000/api/v1/me/bookings?scope=upcoming&page=1&pageSize=20' \
+  -H "Authorization: Bearer $VISITOR_TOKEN"
+BOOKING_ID='<id-prenotazione>'
+curl -i "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID" \
+  -H "Authorization: Bearer $VISITOR_TOKEN"
+curl -i -X POST "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID/cancel" \
+  -H "Authorization: Bearer $VISITOR_TOKEN"
+```
+
 ## Struttura
 
 - `frontend/`: Next App Router, catalogo pubblico, backoffice, Identity e proxy same-origin.
+- `frontend/app/account/bookings/`: riepilogo, filtri, dettagli e annullamento personale.
+- `backend/src/bookings/`: creazione atomica, storico, dettagli, annullamento e DTO.
 - `backend/src/visits/`, `backend/src/slots/`: gestione visite, FSM e disponibilità.
 - `backend/src/auth/`, `backend/src/users/`: controller, servizi, DTO e moduli.
 - `backend/src/common/`: JWT guard, ruoli, throttling e formato errori.
@@ -173,4 +207,5 @@ curl -i 'http://localhost:3000/api/v1/admin/slots?from=2026-12-18&to=2026-12-18'
 - `compose.yaml`: frontend, backend, PostgreSQL su rete privata.
 - `docs/implementation/IDENTITY_REPORT.md`: migration, test, scelte e limiti.
 - `docs/implementation/CATALOG_REPORT.md`: regole catalogo, contratti, verifiche e limiti.
+- `docs/implementation/BOOKINGS_REPORT.md`: concorrenza, ownership, FSM, test e limiti.
 - `docs/specs/`, `docs/api/openapi.yaml`: baseline funzionale e contratto REST.
