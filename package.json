@@ -1,0 +1,31 @@
+{
+  "name": "museoflow",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "lint": "eslint frontend backend && npm run typecheck --workspaces",
+    "test": "npm test --workspace backend",
+    "verify:contracts": "python3 scripts/verify_contract.py",
+    "db:generate": "prisma generate --schema database/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema database/schema.prisma",
+    "db:seed": "node database/seed.mjs"
+  },
+  "dependencies": {
+    "prisma": "6.19.3"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.48.0",
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^22.0.0"
+  }
+}

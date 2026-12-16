@@ -1,0 +1,71 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-museoflow}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER richiesto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Impostare POSTGRES_PASSWORD nel file .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [private]
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      NODE_ENV: production
+      APP_ENV: ${APP_ENV:-local}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER richiesto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD richiesta}
+      POSTGRES_DB: ${POSTGRES_DB:-museoflow}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Generare JWT_ACCESS_SECRET con almeno 32 caratteri}
+      JWT_ISSUER: ${JWT_ISSUER:-museoflow}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-museoflow-api}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${APP_PORT:-3000}}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      OPERATOR_DISPLAY_NAME: ${OPERATOR_DISPLAY_NAME:-}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
+      PORT: 3001
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [private]
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      NODE_ENV: production
+      API_INTERNAL_URL: http://backend:3001
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [private]
+networks:
+  private:
+volumes:
+  postgres_data:

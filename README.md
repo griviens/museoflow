@@ -1,41 +1,140 @@
-# MuseoFlow – Starter per sviluppo con Codex
+# MuseoFlow — Incrementi 0 e 1
 
-**Stato:** solo documentazione e allegati di progetto. I servizi applicativi non sono ancora implementati: i Dockerfile, il `compose.yaml` eseguibile, il codice frontend/backend e le migration saranno generati durante lo sviluppo.
+Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
+profili applicativi. Operative le API API-022, API-027, API-007–010. Gli account
+pubblici sono sempre `VISITOR`; catalogo, prenotazioni, QR, Smart Booking e
+dashboard restano per incrementi successivi.
 
-## Baseline approvata
+## Configurazione e avvio
 
-- Analisi Funzionale **v1.5** (`docs/specs/`).
-- Progettazione Tecnica **v1.8** (`docs/specs/`).
-- API OpenAPI **1.4.0** (`docs/api/openapi.yaml`, 25 operazioni attive; API-005 e API-006 ritirate).
+Prerequisiti: Docker Engine/Desktop attivo con Compose v2+, Node.js 22 LTS, npm e
+Python 3 per i controlli locali.
 
-Nota redazionale: nel frontespizio del DOCX tecnico v1.8 è rimasta la dicitura “Versione 1.7”; il file approvato e la baseline di sviluppo sono v1.8.
+```bash
+cp .env.example .env
+```
 
-I `.md` in `docs/specs/` sono trascrizioni leggibili dagli strumenti di sviluppo; i `.docx` approvati costituiscono la fonte originale. I diagrammi sono disponibili in `docs/diagrams` come immagini e sorgenti quando presenti.
+Impostare nel file `.env` una password PostgreSQL e una chiave JWT casuale di
+almeno 32 caratteri, generate ad esempio con `openssl rand -hex 32`. Configurare
+anche le credenziali iniziali `ADMIN_*` e `OPERATOR_*` (email, nome visualizzato e
+password di almeno 12 caratteri). Il file `.env` è ignorato da Git. Nessun segreto
+è fornito o predefinito. In locale usare `COOKIE_SECURE=false`; dietro HTTPS
+impostare `COOKIE_SECURE=true` oppure inoltrare `X-Forwarded-Proto: https`.
+`APP_ORIGIN` deve essere l’origine pubblica esatta, ad esempio
+`https://museo.example.it`. In sviluppo il valore predefinito è
+`http://localhost:3000`.
 
-## Avvio dello sviluppo con Codex
+```bash
+docker compose up --build -d --wait
+docker compose ps
+python3 scripts/smoke_bootstrap.py http://localhost:3000
+python3 scripts/smoke_identity.py http://localhost:3000
+```
 
-1. Estrarre questo archivio in una cartella locale e inizializzare un repository Git privato.
-2. Aprire la cartella in Codex (app o estensione) oppure usarla come repository collegato su GitHub tramite Codex Cloud.
-3. Leggere `AGENTS.md`, `docs/implementation/IMPLEMENTATION_PLAN.md` e `prompts/01_BOOTSTRAP_CODEX.md`.
-4. Assegnare **solo il primo incremento** a Codex; verificare diff, avvio e test prima dell'incremento successivo.
+- Portale: <http://localhost:3000>
+- Area di registrazione/accesso: <http://localhost:3000/auth>
+- Readiness: <http://localhost:3000/api/v1/health/ready>
+- Swagger UI: <http://localhost:3000/api/v1/docs/>
+- OpenAPI live: <http://localhost:3000/api/v1/docs/openapi.json>
 
-Il progetto manterrà tre servizi Docker: frontend Next.js, backend NestJS e database PostgreSQL. Lo sviluppo implementerà Swagger UI live in ambiente locale all'indirizzo `/api/v1/docs`.
+Il frontend Next.js è l’unico ingresso HTTP del browser; backend e database
+restano sulla rete privata Compose. Il proxy inoltra `/api/v1` a NestJS a runtime.
+L’access JWT resta nella memoria JavaScript della pagina e non viene scritto in
+localStorage. Il refresh è un cookie `mf_refresh` HttpOnly, SameSite=Lax,
+Path=/api/v1/auth, Secure su HTTPS. Le chiamate refresh/logout richiedono
+`Origin` uguale a `APP_ORIGIN`.
+
+## Migration e seed
+
+Il backend attende PostgreSQL healthy, applica tutte le migration Prisma e avvia
+NestJS. La migration Identity crea `refresh_token_history`: contiene gli hash
+SHA-256 dei token ruotati e il riferimento alla sessione. Questo consente al
+backend di riconoscere il riuso e revocare la sessione, mentre la tabella conserva
+solo hash e mai token in chiaro. Gli hash storici sono eliminati insieme alla
+sessione (`ON DELETE CASCADE`). La migration iniziale e le successive sono
+l’unica fonte applicata sul DB; non eseguire il file SQL di riferimento e non
+usare `prisma db push`.
+
+Il seed degli account interni è idempotente e legge `ADMIN_EMAIL`,
+`ADMIN_DISPLAY_NAME`, `ADMIN_PASSWORD`, `OPERATOR_EMAIL`,
+`OPERATOR_DISPLAY_NAME` e `OPERATOR_PASSWORD` dal file `.env`:
+
+```bash
+docker compose run --rm backend npm run db:seed
+```
+
+Se tutte le variabili di un ruolo sono vuote, quel ruolo è saltato; se sono
+configurate solo alcune o la password è più corta di 12 caratteri il seed fallisce.
+La riesecuzione aggiorna account e hash password invece di creare duplicati.
+La registrazione pubblica non accetta un ruolo e non crea una sessione.
+
+```bash
+npx prisma migrate dev --schema database/schema.prisma --name nome_modifica
+npm run db:generate
+npm run lint
+npm run build
+npm test
+npm run verify:contracts
+```
+
+Rivedere il SQL delle future migration per conservare i vincoli non esprimibili
+in Prisma (CHECK, indice case-insensitive e indice parziale). Il seed non crea
+utenze di esempio se non configurate.
+
+## Test e controlli
+
+`npm test` esegue Jest/Supertest contro NestJS con il database simulato. Copre
+TA-03, TA-04, TA-18, riuso token, Origin, rate limit, Swagger e guard di ruolo.
+`smoke_identity.py` percorre anche i flussi HTTP reali attraverso Compose e quindi
+usa PostgreSQL e il proxy Next, inclusa una rotazione refresh concorrente. `verify:contracts` controlla la baseline OpenAPI
+statica e la tracciabilità documentale; le API non implementate restano fuori
+perimetro.
+
+Il rate limit login/registrazione è per email, in memoria nel processo NestJS:
+5 tentativi in 15 minuti; il conteggio si azzera al successo. È adeguato alla
+singola istanza locale prevista dal prototipo; una futura distribuzione con più
+repliche richiederà uno store condiviso, senza introdurre ora infrastrutture
+esterne.
+
+## Verifica manuale delle API
+
+Dopo aver avviato Compose e completato il seed, registrare un visitatore e fare
+login. Il cookie è gestito automaticamente da `curl -c/-b`:
+
+```bash
+curl -i http://localhost:3000/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"visitatore@example.test","displayName":"Giulia Rossi","password":"PasswordDiEsempio2026!"}'
+
+curl -i -c /tmp/mf-cookies.txt http://localhost:3000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"visitatore@example.test","password":"PasswordDiEsempio2026!"}'
+```
+
+Copiare `accessToken` dalla risposta per il profilo. Le operazioni refresh/logout
+richiedono l’origine autorizzata; il refresh aggiorna il cookie nel cookie jar:
+
+```bash
+curl -i -b /tmp/mf-cookies.txt -c /tmp/mf-cookies.txt http://localhost:3000/api/v1/auth/refresh \
+  -X POST -H 'Origin: http://localhost:3000'
+
+curl -i -b /tmp/mf-cookies.txt http://localhost:3000/api/v1/auth/logout \
+  -X POST -H 'Origin: http://localhost:3000'
+
+curl -i http://localhost:3000/api/v1/auth/me \
+  -H 'Authorization: Bearer <accessToken>'
+```
+
+Il client web rinnova l’access token alla ripresa della pagina o alla scadenza
+stimata, ripete una volta la chiamata al profilo dopo un 401 e riporta gli errori
+all’utente. Il logout revoca la sessione e svuota il token in memoria.
 
 ## Struttura
 
-- `docs/specs/`: specifiche funzionale e tecnica, in Word e trascrizione Markdown.
-- `docs/api/`: OpenAPI YAML/JSON, indice e catalogo delle operazioni.
-- `docs/database/`: SQL logico di riferimento (non migration eseguibile).
-- `docs/diagrams/`: diagrammi di riferimento con sorgenti modificabili dove disponibili.
-- `docs/traceability.csv`: matrice UC → RF → UML → API → TA.
-- `reference/`: esempi tecnici non eseguibili autonomamente (Docker Compose, proxy Next, Swagger, variabili).
-- `frontend/`, `backend/`, `database/`: directory iniziali per i servizi e le migration.
-- `AGENTS.md`: istruzioni persistenti per Codex; `prompts/`: primo incarico.
-
-## Verifica statica degli allegati
-
-```bash
-python3 scripts/verify_contract.py
-```
-
-Il comando verifica coerenza strutturale tra OpenAPI JSON e catalogo, identificativi `API`, copertura `UC/RF/TA` e presenza dei file essenziali. Non sostituisce test dell'applicazione: al momento non esiste codice eseguibile da testare.
+- `frontend/`: Next App Router, pagina iniziale, area Identity e proxy same-origin.
+- `backend/src/auth/`, `backend/src/users/`: controller, servizi, DTO e moduli.
+- `backend/src/common/`: JWT guard, ruoli, throttling e formato errori.
+- `database/`: modelli Prisma, migration versionate e seed ruoli interni.
+- `compose.yaml`: frontend, backend, PostgreSQL su rete privata.
+- `docs/implementation/IDENTITY_REPORT.md`: migration, test, scelte e limiti.
+- `docs/specs/`, `docs/api/openapi.yaml`: baseline approvata invariata.
