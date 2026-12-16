@@ -112,9 +112,25 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
   it('rende Swagger UI raggiungibile', async () => {
     await request(app.getHttpServer()).get('/api/v1/docs/').expect(200).expect(/swagger-ui/);
   });
-  it('non espone QR e check-in appartenenti agli incrementi successivi', async () => {
-    await request(app.getHttpServer()).get('/api/v1/me/bookings/00000000-0000-4000-8000-000000000001/qr').expect(404);
-    await request(app.getHttpServer()).post('/api/v1/check-in/qr/verify').expect(404);
+  it('pubblica i contratti QR e check-in con operationId, Bearer e schemi attesi', async () => {
+    const body = (await request(app.getHttpServer()).get('/api/v1/docs/openapi.json').expect(200)).body;
+    const expected: Record<string, [string, string, string]> = {
+      '/admin/bookings': ['get', 'api017_ricerca_prenotazioni', '#/components/schemas/PagedBookings'],
+      '/admin/bookings/{id}/cancel': ['post', 'api018_annullamento_operativo', '#/components/schemas/BookingDetail'],
+      '/admin/qr/resolve': ['post', 'api019_verifica_qr', '#/components/schemas/QrResolution'],
+      '/admin/check-ins': ['post', 'api020_registra_ingresso', '#/components/schemas/CheckInDetail'],
+      '/me/bookings/{id}/qr': ['get', 'api025_recupero_qr', '#/components/schemas/BookingQr'],
+    };
+    for (const [path, [method, operationId, schema]] of Object.entries(expected)) {
+      const operation = body.paths[path][method];
+      expect(operation.operationId).toBe(operationId);
+      expect(operation.security).toEqual([{ bearerAuth: [] }]);
+      const response = operation.responses[method === 'post' && path === '/admin/check-ins' ? '201' : method === 'post' && path === '/admin/bookings/{id}/cancel' ? '200' : '200'];
+      expect(response.content['application/json'].schema.$ref).toBe(schema);
+    }
+    await request(app.getHttpServer()).post('/api/v1/admin/qr/resolve').send({ qrPayload: 'invalid' }).expect(401);
+    await request(app.getHttpServer()).post('/api/v1/admin/check-ins').send({ method: 'MANUAL', bookingId: '00000000-0000-4000-8000-000000000001' }).expect(401);
+    await request(app.getHttpServer()).get('/api/v1/me/bookings/00000000-0000-4000-8000-000000000001/qr').expect(401);
   });
 });
 

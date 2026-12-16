@@ -4,13 +4,22 @@ import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { BookingListQueryDto } from './dto/booking-query.dto';
+import { QrTokenService } from '../common/qr-token.service';
 
 const OCCUPYING_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
 const bookingInclude = { slot: { include: { visitType: true } } } as const;
 
 @Injectable()
 export class BookingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly qr: QrTokenService) {}
+
+  async getQr(visitorUserId: string, id: string) {
+    if (!this.isUuid(id)) throw new NotFoundException();
+    const booking = await this.prisma.booking.findFirst({ where: { id, visitorUserId }, include: bookingInclude });
+    if (!booking) throw new NotFoundException();
+    if (booking.status !== 'CONFIRMED') throw new ConflictException('QR disponibile solo per prenotazioni confermate');
+    return { bookingId: booking.id, referenceCode: booking.referenceCode, qrPayload: this.qr.issue(booking.id), validUntil: booking.slot.endsAt };
+  }
 
   async create(visitorUserId: string, dto: CreateBookingDto) {
     const now = new Date();

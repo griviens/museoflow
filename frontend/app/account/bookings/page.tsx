@@ -2,9 +2,11 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, profile, type Profile } from '../../auth/auth-client';
+import { QRCodeSVG } from 'qrcode.react';
 
 type Booking = { id: string; referenceCode: string; visitTitle: string; slotId: string; startsAt: string; endsAt: string; participants: number; status: 'CONFIRMED'|'CANCELLED'|'CHECKED_IN'; createdAt: string; qrAvailable: boolean };
 type PageResponse = { items: Booking[]; page: number; pageSize: number; total: number };
+type BookingQr = { bookingId: string; referenceCode: string; qrPayload: string; validUntil: string };
 type Scope = 'all'|'upcoming'|'history'|'cancelled';
 const label: Record<Booking['status'], string> = { CONFIRMED: 'Confermata', CANCELLED: 'Annullata', CHECKED_IN: 'Visitata' };
 export default function MyBookingsPage() {
@@ -26,8 +28,14 @@ export default function MyBookingsPage() {
     <label className="scope-filter">Mostra<select value={scope} onChange={(e) => { setScope(e.target.value as Scope); setPage(1); setSelected(null); }}><option value="upcoming">Future</option><option value="history">Passate</option><option value="cancelled">Annullate</option><option value="all">Tutte</option></select></label>
     {busy && <p>Caricamento…</p>}{!busy && data?.items.length === 0 && <section className="empty-state"><p>Non ci sono prenotazioni in questa sezione.</p><Link href="/visits">Esplora il catalogo</Link></section>}
     <section className="booking-layout"><div className="booking-list">{data?.items.map((booking) => <article className="booking-card" key={booking.id}><p className="label">{label[booking.status]} · {booking.referenceCode}</p><h2>{booking.visitTitle}</h2><p>{new Date(booking.startsAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' })}</p><p>{booking.participants} partecipanti</p><div className="actions"><button onClick={() => details(booking.id)}>Dettagli</button>{booking.status === 'CONFIRMED' && new Date(booking.startsAt) > new Date() && <button disabled={busy} onClick={() => cancel(booking)}>Annulla</button>}</div></article>)}</div>
-      {selected && <aside className="booking-detail"><button className="close-detail" onClick={() => setSelected(null)} aria-label="Chiudi dettaglio">×</button><p className="label">RIEPILOGO</p><h2>{selected.visitTitle}</h2><p>Riferimento: <strong>{selected.referenceCode}</strong></p><p>Stato: {label[selected.status]}</p><p>Inizio: {new Date(selected.startsAt).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Rome' })}</p><p>Fine: {new Date(selected.endsAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' })}</p><p>Partecipanti: {selected.participants}</p>{selected.qrAvailable && <p>Il QR sarà consultabile quando sarà attivo il servizio di ingresso.</p>}</aside>}
+      {selected && <BookingDetail booking={selected} onClose={() => setSelected(null)} />}
     </section>
     {data && pages > 1 && <nav aria-label="Pagine prenotazioni" className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>← Precedente</button><span>Pagina {page} di {pages}</span><button disabled={page >= pages} onClick={() => setPage(page + 1)}>Successiva →</button></nav>}
   </>}</main>;
+}
+
+function BookingDetail({ booking, onClose }: { booking: Booking; onClose: () => void }) {
+  const [qr, setQr] = useState<BookingQr | null>(null); const [error, setError] = useState('');
+  useEffect(() => { let active = true; if (booking.qrAvailable) apiRequest<BookingQr>(`/me/bookings/${booking.id}/qr`, {}, true).then((value) => { if (active) setQr(value); }).catch((e: Error) => { if (active) setError(e.message); }); return () => { active = false; }; }, [booking.id, booking.qrAvailable]);
+  return <aside className="booking-detail"><button className="close-detail" onClick={onClose} aria-label="Chiudi dettaglio">×</button><p className="label">RIEPILOGO</p><h2>{booking.visitTitle}</h2><p>Riferimento: <strong>{booking.referenceCode}</strong></p><p>Stato: {label[booking.status]}</p><p>Inizio: {new Date(booking.startsAt).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Rome' })}</p><p>Fine: {new Date(booking.endsAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' })}</p><p>Partecipanti: {booking.participants}</p>{booking.qrAvailable && <section aria-label="QR della prenotazione"><h3>Biglietto QR</h3>{qr ? <><QRCodeSVG value={qr.qrPayload} size={220} level="M" title={`Prenotazione ${qr.referenceCode}`} /><p>Valido fino al {new Date(qr.validUntil).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' })}</p><button onClick={() => window.print()}>Stampa QR</button></> : error ? <p role="alert">{error}</p> : <p>Caricamento QR…</p>}</section>}</aside>;
 }

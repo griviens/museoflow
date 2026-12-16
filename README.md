@@ -1,10 +1,10 @@
-# MuseoFlow — Incrementi 0–3
+# MuseoFlow — Incrementi 0–4
 
 Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
-profili applicativi, catalogo pubblico, backoffice e prenotazioni personali.
-Operative le API API-001–004, API-007–016, API-022–024, API-026–027. Gli account
-pubblici sono sempre `VISITOR`; QR, check-in, ranking Smart Booking e dashboard
-restano per incrementi successivi.
+profili applicativi, catalogo pubblico, backoffice, prenotazioni personali e
+check-in tramite QR o verifica manuale. Operative le API API-001–004,
+API-007–020, API-022–027. Gli account pubblici sono sempre `VISITOR`; ranking
+Smart Booking e dashboard restano per incrementi successivi.
 
 ## Configurazione e avvio
 
@@ -32,6 +32,7 @@ python3 scripts/smoke_bootstrap.py http://localhost:3000
 python3 scripts/smoke_identity.py http://localhost:3000
 python3 scripts/smoke_catalog.py http://localhost:3000
 python3 scripts/smoke_bookings.py http://localhost:3000
+python3 scripts/smoke_checkin.py http://localhost:3000
 ```
 
 - Portale: <http://localhost:3000>
@@ -39,6 +40,7 @@ python3 scripts/smoke_bookings.py http://localhost:3000
 - Catalogo pubblico: <http://localhost:3000/visits>
 - Backoffice catalogo: <http://localhost:3000/admin/catalog>
 - Area personale: <http://localhost:3000/account/bookings>
+- Check-in operatore: <http://localhost:3000/admin/check-in>
 - Readiness: <http://localhost:3000/api/v1/health/ready>
 - Swagger UI: <http://localhost:3000/api/v1/docs/>
 - OpenAPI live: <http://localhost:3000/api/v1/docs/openapi.json>
@@ -103,6 +105,12 @@ perimetro.
 `smoke_bookings.py` crea due visitatori temporanei e verifica sul database la
 contesa dell’ultimo posto: una richiesta ha 201, l’altra 409; poi prova ownership,
 storico, annullamento e disponibilità aggiornata.
+
+`smoke_checkin.py` verifica API-017–020 e API-025 contro Compose: QR firmato e
+ownership, RBAC, firma alterata, risoluzione, check-in QR/manuale, doppio
+check-in sequenziale e concorrente (201/409), annullamento operativo e QR
+associato a una prenotazione annullata. `npm run test:ui:inc04` esegue con Chrome
+headless il flusso VISITOR→QR→OPERATOR e aggiorna gli screenshot di evidenza.
 
 L’incremento 2 non richiede una nuova migration: `visit_types`, `visit_slots` e
 `bookings` erano già state create dalla migration Bootstrap con i campi necessari.
@@ -193,13 +201,32 @@ curl -i "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID" \
   -H "Authorization: Bearer $VISITOR_TOKEN"
 curl -i -X POST "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID/cancel" \
   -H "Authorization: Bearer $VISITOR_TOKEN"
+curl -i "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID/qr" \
+  -H "Authorization: Bearer $VISITOR_TOKEN"
+```
+
+Per il personale, fare login come `OPERATOR` o `ADMIN`, copiare il `qrPayload`
+dalla risposta del VISITOR e risolverlo/confermarlo con il token operatore:
+
+```bash
+ADMIN_TOKEN='<accessToken-operatore-o-admin>'
+QR_PAYLOAD='<MF1.<bookingId>.<firma>>'
+curl -i -X POST http://localhost:3000/api/v1/admin/qr/resolve \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"qrPayload\":\"$QR_PAYLOAD\"}"
+curl -i -X POST http://localhost:3000/api/v1/admin/check-ins \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"method\":\"QR\",\"qrPayload\":\"$QR_PAYLOAD\"}"
 ```
 
 ## Struttura
 
 - `frontend/`: Next App Router, catalogo pubblico, backoffice, Identity e proxy same-origin.
 - `frontend/app/account/bookings/`: riepilogo, filtri, dettagli e annullamento personale.
+- `frontend/app/admin/check-in/`: acquisizione QR browser e ricerca/check-in manuali.
 - `backend/src/bookings/`: creazione atomica, storico, dettagli, annullamento e DTO.
+- `backend/src/check-in/`: ricerca, annullamento operativo, risoluzione e check-in transazionale.
+- `backend/src/common/qr-token.service.ts`: payload MF1 firmato HMAC-SHA256.
 - `backend/src/visits/`, `backend/src/slots/`: gestione visite, FSM e disponibilità.
 - `backend/src/auth/`, `backend/src/users/`: controller, servizi, DTO e moduli.
 - `backend/src/common/`: JWT guard, ruoli, throttling e formato errori.
@@ -208,4 +235,6 @@ curl -i -X POST "http://localhost:3000/api/v1/me/bookings/$BOOKING_ID/cancel" \
 - `docs/implementation/IDENTITY_REPORT.md`: migration, test, scelte e limiti.
 - `docs/implementation/CATALOG_REPORT.md`: regole catalogo, contratti, verifiche e limiti.
 - `docs/implementation/BOOKINGS_REPORT.md`: concorrenza, ownership, FSM, test e limiti.
+- `docs/implementation/CHECKIN_REPORT.md`: formato QR, consistenza, API e verifiche.
+- `docs/evidence/evidence-index.md`: evidenze screenshot UC-05/UC-07.
 - `docs/specs/`, `docs/api/openapi.yaml`: baseline funzionale e contratto REST.

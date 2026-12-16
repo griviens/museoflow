@@ -9,6 +9,7 @@ import { BookingListQueryDto } from './dto/booking-query.dto';
 import { BookingDetailDto, PagedBookingsDto } from './dto/booking-response.dto';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { BookingsService } from './bookings.service';
+import { BookingQrDto } from './dto/booking-qr.dto';
 
 @ApiTags('Visitor')
 @ApiBearerAuth('bearerAuth')
@@ -42,4 +43,10 @@ export class BookingsController {
   @ApiParam({ name: 'id', format: 'uuid' }) @ApiOkResponse({ type: BookingDetailDto })
   @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   cancel(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.bookings.cancel(user.id, id); }
+
+  @Get(':id/qr')
+  @ApiOperation({ operationId: 'api025_recupero_qr', summary: 'API-025 · Recupero QR personale' })
+  @ApiParam({ name: 'id', format: 'uuid' }) @ApiOkResponse({ type: BookingQrDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto })
+  qr(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) { return this.bookings.getQr(user.id, id); }
 }

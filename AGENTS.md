@@ -39,13 +39,42 @@ La documentazione funzionale definisce il comportamento osservabile; quella tecn
 
 ## Metodo di lavoro
 
-1. Lavorare per incrementi autonomi come nel piano `docs/implementation/IMPLEMENTATION_PLAN.md`, iniziando dal bootstrap.
+1. Lavorare per incrementi autonomi come nel piano `docs/implementation/IMPLEMENTATION_PLAN.md`, senza ripetere gli incrementi già completati.
 2. Prima di ogni fase indicare i file e i contratti interessati; non modificare l'analisi funzionale per adattarla al codice.
 3. Implementare insieme codice, test e documentazione essenziale; mantenere i casi di accettazione `TA-xx` tracciabili.
-4. Eseguire i comandi di build, lint, test e verifica contratti disponibili; segnalare test non eseguibili invece di dichiararli superati.
+4. Eseguire i comandi di build, lint, test, verifica contratti e, per i flussi frontend implementati, verifiche browser; segnalare test non eseguibili invece di dichiararli superati.
 5. Non fare commit di `.env`, password, token o DB di sviluppo. Evitare dipendenze inutili e componenti non richiesti.
 6. Ogni modifica al contratto API richiede modifica motivata di OpenAPI, implementazione e test di conformità.
 
+## Verifiche browser ed evidenze visive
+
+### Strumenti e modalità di verifica
+
+- Per le verifiche interattive dell'interfaccia usare **preferibilmente il browser integrato nell'app Codex**, quando è disponibile e accessibile alla sessione di lavoro. **Non richiedere l'estensione Chrome**.
+- Prima delle verifiche avviare l'applicazione con Docker Compose e accertare la disponibilità di frontend, backend e database. Accedere all'applicazione tramite l'URL locale effettivamente configurato.
+- Verificare nel browser i percorsi utente già implementati, confrontandoli con i casi d'uso `UC-xx`, i requisiti `RF-xx` e i test di accettazione `TA-xx` pertinenti all'incremento.
+- Controllare navigazione, moduli, validazione, messaggi di errore, autenticazione, autorizzazioni e corretto aggiornamento delle informazioni mostrate. Verificare i layout alle principali dimensioni desktop e mobile quando pertinente.
+- Esaminare errori JavaScript e richieste di rete fallite quando gli strumenti di ispezione del browser lo consentono.
+- Utilizzare **Playwright** per automatizzare i flussi end-to-end riproducibili e acquisire screenshot. Preferire test deterministici, con dati sintetici e condizioni iniziali controllate.
+- Se il browser integrato non è accessibile agli strumenti di Codex, usare Playwright come alternativa e descrivere la limitazione nel riepilogo. Non dichiarare effettuata una verifica nel browser integrato se non è stata realmente eseguita.
+
+### Acquisizione e organizzazione degli screenshot
+
+- Acquisire screenshot **durante gli incrementi** per i percorsi completati; nell'incremento finale consolidare le evidenze e integrare quelle mancanti.
+- Salvare le immagini in `docs/evidence/screenshots/`, con nomi descrittivi e riferimento al caso d'uso, ad esempio `UC-08_login_success.png`, `UC-02_booking_confirmation.png`, `UC-05_checkin_valid.png`.
+- Acquisire schermate rappresentative di passaggi e risultati significativi; includere condizioni di errore solo quando utili a dimostrare un requisito o un test. Evitare immagini duplicate o prive di valore documentale.
+- Registrare le evidenze in `docs/evidence/evidence-index.md`, riportando per ciascuna: file, caso d'uso `UC-xx`, requisito `RF-xx`, test `TA-xx`, scenario verificato, esito, modalità di acquisizione e data dell'esecuzione.
+- Usare esclusivamente dati di prova sintetici. Non includere screenshot con password, token, cookie, segreti, dati personali reali o informazioni sensibili.
+- Non versionare tracce di test, file di sessione del browser, `storageState`, cookie o altri artefatti contenenti credenziali; aggiornare `.gitignore` ove necessario.
+- Conservare nel repository solo le evidenze selezionate e utili al Project Work; mantenere gli output temporanei e i report voluminosi fuori dal versionamento.
+
+### Reporting delle verifiche
+
+- Al termine di ogni incremento indicare quali flussi browser sono stati verificati, con quale strumento e con quale risultato.
+- Elencare gli screenshot effettivamente acquisiti e il percorso dei file; associare ogni evidenza ai relativi `UC-xx` e `TA-xx`.
+- Segnalare problemi riscontrati, verifiche rimandate e limitazioni dell'ambiente.
+- Non dichiarare superato un test, completato un percorso o acquisito uno screenshot senza averne verificato l'esito effettivo.
+
 ## Definizione di completamento del prototipo
 
-I flussi dei nove use case, i 26 requisiti funzionali e i 19 test di accettazione devono essere verificabili. È necessaria un'installazione riproducibile con Docker Compose, migration/seed, documentazione Swagger live e README con comandi di avvio e test. Nessun risultato va dichiarato completato senza esecuzione dei controlli pertinenti.
+I flussi dei nove use case, i 26 requisiti funzionali e i 19 test di accettazione devono essere verificabili. È necessaria un'installazione riproducibile con Docker Compose, migration/seed, documentazione Swagger live e README con comandi di avvio e test. Devono inoltre essere disponibili evidenze browser e screenshot rappresentativi dei flussi implementati, correlati ai casi d'uso e ai test di accettazione. Nessun risultato va dichiarato completato senza esecuzione dei controlli pertinenti.
