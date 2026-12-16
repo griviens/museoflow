@@ -1,8 +1,9 @@
-# MuseoFlow — Incrementi 0 e 1
+# MuseoFlow — Incrementi 0–2
 
 Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
-profili applicativi. Operative le API API-022, API-027, API-007–010. Gli account
-pubblici sono sempre `VISITOR`; catalogo, prenotazioni, QR, Smart Booking e
+profili applicativi e catalogo delle visite con gestione amministrativa delle
+fasce. Operative le API API-001–003, API-007–016, API-022 e API-027. Gli account
+pubblici sono sempre `VISITOR`; prenotazioni, QR, ranking Smart Booking e
 dashboard restano per incrementi successivi.
 
 ## Configurazione e avvio
@@ -29,10 +30,13 @@ docker compose up --build -d --wait
 docker compose ps
 python3 scripts/smoke_bootstrap.py http://localhost:3000
 python3 scripts/smoke_identity.py http://localhost:3000
+python3 scripts/smoke_catalog.py http://localhost:3000
 ```
 
 - Portale: <http://localhost:3000>
 - Area di registrazione/accesso: <http://localhost:3000/auth>
+- Catalogo pubblico: <http://localhost:3000/visits>
+- Backoffice catalogo: <http://localhost:3000/admin/catalog>
 - Readiness: <http://localhost:3000/api/v1/health/ready>
 - Swagger UI: <http://localhost:3000/api/v1/docs/>
 - OpenAPI live: <http://localhost:3000/api/v1/docs/openapi.json>
@@ -69,7 +73,7 @@ La riesecuzione aggiorna account e hash password invece di creare duplicati.
 La registrazione pubblica non accetta un ruolo e non crea una sessione.
 
 ```bash
-npx prisma migrate dev --schema database/schema.prisma --name nome_modifica
+docker compose run --rm backend node node_modules/prisma/build/index.js migrate deploy --schema database/schema.prisma
 npm run db:generate
 npm run lint
 npm run build
@@ -77,18 +81,34 @@ npm test
 npm run verify:contracts
 ```
 
-Rivedere il SQL delle future migration per conservare i vincoli non esprimibili
+Il backend applica le migration all’avvio. Il comando `docker compose run` sopra
+usa l’entrypoint che costruisce `DATABASE_URL` dalla configurazione Compose; i
+comandi Prisma eseguiti direttamente dall’host richiedono invece `DATABASE_URL`
+esplicito e un database raggiungibile dall’host. Rivedere il SQL delle future migration per conservare i vincoli non esprimibili
 in Prisma (CHECK, indice case-insensitive e indice parziale). Il seed non crea
 utenze di esempio se non configurate.
 
 ## Test e controlli
 
 `npm test` esegue Jest/Supertest contro NestJS con il database simulato. Copre
-TA-03, TA-04, TA-18, riuso token, Origin, rate limit, Swagger e guard di ruolo.
+TA-01, TA-03, TA-04, TA-15, TA-16, TA-18, riuso token, Origin, rate limit,
+Swagger e guard di ruolo. TA-02 resta parziale: data, partecipanti e disponibilità
+sono filtrati; il ranking sarà aggiunto nell’incremento 5.
 `smoke_identity.py` percorre anche i flussi HTTP reali attraverso Compose e quindi
 usa PostgreSQL e il proxy Next, inclusa una rotazione refresh concorrente. `verify:contracts` controlla la baseline OpenAPI
 statica e la tracciabilità documentale; le API non implementate restano fuori
 perimetro.
+
+L’incremento 2 non richiede una nuova migration: `visit_types`, `visit_slots` e
+`bookings` erano già state create dalla migration Bootstrap con i campi necessari.
+Le fasce terminano all’orario calcolato dalla durata visita; la query backoffice
+interpreta le date nel fuso `Europe/Rome` e restituisce timestamp ISO in UTC.
+L’API pubblica calcola i posti residui sommando i partecipanti `CONFIRMED` e
+`CHECKED_IN`; `isRecommended` resta `false` finché non sarà introdotto il ranking.
+Le verifiche eseguite su questo incremento sono `npm run lint`, `npm run build`,
+`npm test --workspace backend -- --runInBand` (17 test), `npm run verify:contracts`,
+`docker compose up --build -d --wait --wait-timeout 180` e
+`python3 scripts/smoke_catalog.py http://localhost:3000`.
 
 Il rate limit login/registrazione è per email, in memoria nel processo NestJS:
 5 tentativi in 15 minuti; il conteggio si azzera al successo. È adeguato alla
@@ -129,12 +149,28 @@ Il client web rinnova l’access token alla ripresa della pagina o alla scadenza
 stimata, ripete una volta la chiamata al profilo dopo un 401 e riporta gli errori
 all’utente. Il logout revoca la sessione e svuota il token in memoria.
 
+Per controllare a mano il catalogo e l’accesso ADMIN, ottenere prima un token
+accesso usando le credenziali inizializzate dal seed e poi usarlo come Bearer:
+
+```bash
+curl -sS http://localhost:3000/api/v1/public/visits
+curl -sS -X POST http://localhost:3000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.test","password":"<password-configurata-nel-seed>"}'
+curl -i http://localhost:3000/api/v1/admin/visits \
+  -H 'Authorization: Bearer <accessToken-della-risposta-login>'
+curl -i 'http://localhost:3000/api/v1/admin/slots?from=2026-12-18&to=2026-12-18' \
+  -H 'Authorization: Bearer <accessToken-della-risposta-login>'
+```
+
 ## Struttura
 
-- `frontend/`: Next App Router, pagina iniziale, area Identity e proxy same-origin.
+- `frontend/`: Next App Router, catalogo pubblico, backoffice, Identity e proxy same-origin.
+- `backend/src/visits/`, `backend/src/slots/`: gestione visite, FSM e disponibilità.
 - `backend/src/auth/`, `backend/src/users/`: controller, servizi, DTO e moduli.
 - `backend/src/common/`: JWT guard, ruoli, throttling e formato errori.
 - `database/`: modelli Prisma, migration versionate e seed ruoli interni.
 - `compose.yaml`: frontend, backend, PostgreSQL su rete privata.
 - `docs/implementation/IDENTITY_REPORT.md`: migration, test, scelte e limiti.
-- `docs/specs/`, `docs/api/openapi.yaml`: baseline approvata invariata.
+- `docs/implementation/CATALOG_REPORT.md`: regole catalogo, contratti, verifiche e limiti.
+- `docs/specs/`, `docs/api/openapi.yaml`: baseline funzionale e contratto REST.

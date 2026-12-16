@@ -149,7 +149,7 @@
         ],
         "operationId": "api003_disponibilit_e_smart_booking",
         "summary": "API-003 · Disponibilità e Smart Booking",
-        "description": "La disponibilità e il ranking sono calcolati per la data e i partecipanti indicati.",
+        "description": "Filtra le fasce ammissibili per data e partecipanti e calcola l'occupazione proiettata. Il ranking Smart Booking è completato nell'incremento 5.",
         "security": [],
         "parameters": [
           {
@@ -2728,7 +2728,9 @@
           },
           "title": {
             "type": "string",
-            "example": "Percorso delle Collezioni"
+            "example": "Percorso delle Collezioni",
+            "minLength": 1,
+            "maxLength": 160
           },
           "description": {
             "type": "string",
@@ -2773,7 +2775,9 @@
           },
           "title": {
             "type": "string",
-            "example": "Percorso delle Collezioni"
+            "example": "Percorso delle Collezioni",
+            "minLength": 1,
+            "maxLength": 160
           },
           "description": {
             "type": "string",
@@ -3066,7 +3070,8 @@
           "title": {
             "type": "string",
             "example": "Percorso delle Collezioni",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 160
           },
           "description": {
             "type": "string",
@@ -3090,7 +3095,9 @@
         "properties": {
           "title": {
             "type": "string",
-            "example": "Percorso delle Collezioni"
+            "example": "Percorso delle Collezioni",
+            "minLength": 1,
+            "maxLength": 160
           },
           "description": {
             "type": "string",

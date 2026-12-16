@@ -1,3 +1,4 @@
+import Link from 'next/link';
 export default function Home() {
-  return <main><p className="label">MUSEOFLOW · INCREMENTO 0</p><h1>Ambiente predisposto.</h1><p>La base del portale museale è pronta. Le funzionalità di visita e prenotazione saranno disponibili nei prossimi incrementi.</p><nav aria-label="Strumenti di sviluppo"><a href="/auth">Accedi o registrati</a><a href="/api/v1/health/ready">Stato del servizio</a><a href="/api/v1/docs/">Documentazione API</a></nav></main>;
+  return <main><p className="label">MUSEOFLOW · CATALOGO</p><h1>Scopri il museo.</h1><p>Consulta le visite guidate e verifica le fasce disponibili.</p><nav aria-label="Navigazione"><Link href="/visits">Esplora le visite</Link><Link href="/auth">Accedi o registrati</Link><Link href="/admin/catalog">Backoffice</Link><a href="/api/v1/health/ready">Stato del servizio</a><a href="/api/v1/docs/">Documentazione API</a></nav></main>;
 }

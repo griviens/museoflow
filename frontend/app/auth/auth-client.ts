@@ -16,6 +16,16 @@ async function send<T>(path: string, init: RequestInit = {}) {
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
+export async function apiRequest<T>(path: string, init: RequestInit = {}, authenticated = false): Promise<T> {
+  if (authenticated && (!accessToken || Date.now() >= refreshAt)) await refresh();
+  const request = () => send<T>(path, { ...init, headers: { ...init.headers, ...(authenticated && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) } });
+  try { return await request(); }
+  catch (error) {
+    if (!authenticated || !(error instanceof Error) || !error.message.includes('Autenticazione')) throw error;
+    if (!await refresh()) throw error;
+    return request();
+  }
+}
 export async function register(input: { email: string; displayName: string; password: string }) { return send<Profile>('/auth/register', { method: 'POST', body: JSON.stringify(input) }); }
 export async function login(input: { email: string; password: string }) { const result = keep(await send<AuthResult>('/auth/login', { method: 'POST', body: JSON.stringify(input) })); return result.user; }
 export async function refresh() {

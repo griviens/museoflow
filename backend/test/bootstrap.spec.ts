@@ -10,7 +10,7 @@ import { setup } from '../src/setup';
 
 const baseline = JSON.parse(readFileSync(resolve(__dirname, '../../docs/api/openapi.json'), 'utf8'));
 
-describe('Incremento 0 · API-022 (nessun TA applicativo ancora implementato)', () => {
+describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
   let app: INestApplication;
   const query = jest.fn();
   beforeEach(async () => {
@@ -39,9 +39,13 @@ describe('Incremento 0 · API-022 (nessun TA applicativo ancora implementato)', 
     expect(response.body).toEqual({ code: 'INTERNAL_ERROR', message: 'Errore imprevisto', requestId: expect.any(String) });
     expect(response.text).not.toContain('private-credential');
   });
-  it('espone solo API-022 e mantiene firme e schemi della baseline Swagger', async () => {
+  it('espone le API implementate con operationId stabili e risposte della baseline', async () => {
     const { body } = await request(app.getHttpServer()).get('/api/v1/docs/openapi.json').expect(200);
-    expect(Object.keys(body.paths)).toEqual(['/health/ready', '/auth/register', '/auth/login', '/auth/refresh', '/auth/logout', '/auth/me']);
+    expect(body.paths).toHaveProperty('/public/visits');
+    expect(body.paths).toHaveProperty('/public/visits/{id}');
+    expect(body.paths).toHaveProperty('/public/visits/{id}/slots');
+    expect(body.paths).toHaveProperty('/admin/visits');
+    expect(body.paths).toHaveProperty('/admin/slots');
     expect(body.servers).toEqual([{ url: '/api/v1' }]);
     const operation = body.paths['/health/ready'].get;
     const expected = baseline.paths['/health/ready'].get;
@@ -66,12 +70,39 @@ describe('Incremento 0 · API-022 (nessun TA applicativo ancora implementato)', 
       }
     }
   });
+  it('pubblica operationId, status code, schemi e Bearer auth per il catalogo', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/v1/docs/openapi.json').expect(200);
+    const expected: [string, string, string, string[]][] = [
+      ['/public/visits', 'get', 'api001_catalogo_pubblicato', ['200','400','500']],
+      ['/public/visits/{id}', 'get', 'api002_dettaglio_visita', ['200','404','500']],
+      ['/public/visits/{id}/slots', 'get', 'api003_disponibilit_e_smart_booking', ['200','400','404','500']],
+      ['/admin/visits', 'get', 'api011_visite_backoffice', ['200','401','403','500']],
+      ['/admin/visits', 'post', 'api012_crea_visita', ['201','400','401','403','500']],
+      ['/admin/visits/{id}', 'patch', 'api013_aggiorna_visita_e_stato', ['200','400','401','403','404','409','500']],
+      ['/admin/slots', 'get', 'api014_fasce_backoffice', ['200','400','401','403','500']],
+      ['/admin/slots', 'post', 'api015_crea_fascia', ['201','400','401','403','404','409','500']],
+      ['/admin/slots/{id}', 'patch', 'api016_aggiorna_fascia', ['200','400','401','403','404','409','500']],
+    ];
+    for (const [path, method, operationId, statuses] of expected) {
+      const operation = body.paths[path][method];
+      expect(operation.operationId).toBe(operationId);
+      expect(Object.keys(operation.responses).sort()).toEqual(statuses.sort());
+      if (path.startsWith('/admin')) expect(operation.security).toEqual([{ bearerAuth: [] }]);
+    }
+    expect(body.paths['/public/visits'].get.responses['200'].content['application/json'].schema.$ref).toBe('#/components/schemas/VisitListResponse');
+    expect(body.paths['/public/visits/{id}/slots'].get.responses['200'].content['application/json'].schema.items.$ref).toBe('#/components/schemas/SlotAvailability');
+    expect(body.paths['/admin/slots'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateSlotRequest');
+    expect(body.paths['/admin/slots'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/SlotAdmin');
+    expect(body.paths['/public/visits'].get.security).toEqual([]);
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants']);
+    expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to']);
+    expect(body.components.schemas.VisitAdmin.properties.title).toMatchObject({ minLength: 1, maxLength: 160 });
+  });
   it('rende Swagger UI raggiungibile', async () => {
     await request(app.getHttpServer()).get('/api/v1/docs/').expect(200).expect(/swagger-ui/);
   });
-  it('non espone endpoint degli incrementi successivi', async () => {
-    await request(app.getHttpServer()).get('/api/v1/public/visits').expect(404);
-    await request(app.getHttpServer()).get('/api/v1/public/visits').expect(404);
+  it('non espone prenotazioni appartenenti agli incrementi successivi', async () => {
+    await request(app.getHttpServer()).post('/api/v1/me/bookings').expect(404);
   });
 });
 

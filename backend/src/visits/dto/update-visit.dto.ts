@@ -1,0 +1,14 @@
+import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+import { IsEnum, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+
+@ApiSchema({ name: 'UpdateVisitRequest' })
+export class UpdateVisitDto {
+  @ApiPropertyOptional({ minLength: 1, maxLength: 160, example: 'Percorso delle Collezioni' })
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(160) title?: string;
+  @ApiPropertyOptional({ example: 'Visita guidata aggiornata.' })
+  @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional({ minimum: 1, example: 60 })
+  @IsOptional() @IsInt() @Min(1) durationMinutes?: number;
+  @ApiPropertyOptional({ enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] })
+  @IsOptional() @IsEnum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+}
