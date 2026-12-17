@@ -18,8 +18,10 @@ export class SmartBookingService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAvailableSlots(visitTypeId: string, query: PublicSlotsQueryDto) {
-    const visit = await this.prisma.visitType.findFirst({ where: { id: visitTypeId, status: 'PUBLISHED' }, select: { id: true } });
+    const visit = await this.prisma.visitType.findFirst({ where: { id: visitTypeId, status: 'PUBLISHED' }, select: { id: true, availabilityStartDate: true, availabilityEndDate: true } });
     if (!visit) throw new NotFoundException();
+    const requestedDate = query.date;
+    if (requestedDate < visit.availabilityStartDate.toISOString().slice(0, 10) || requestedDate > visit.availabilityEndDate.toISOString().slice(0, 10)) return [];
     const range = museumDayRange(query.date);
     const candidates = await this.prisma.visitSlot.findMany({
       where: { visitTypeId, status: 'OPEN', startsAt: { gte: range.start, lt: range.end, gt: new Date() } },

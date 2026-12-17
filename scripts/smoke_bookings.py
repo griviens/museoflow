@@ -50,12 +50,12 @@ for old_visit in expect('/api/v1/public/visits', 200)['items']:
             expect(f"/api/v1/admin/slots/{old_slot['id']}", 200, 'PATCH', {'status': 'CANCELLED'}, admin)
         expect(f"/api/v1/admin/visits/{old_visit['id']}", 200, 'PATCH', {'status': 'ARCHIVED'}, admin)
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin)
 visit_id = visit['id']
-expect(f'/api/v1/admin/visits/{visit_id}', 200, 'PATCH', {'status': 'PUBLISHED'}, admin)
 local_start = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).replace(hour=13, minute=20, second=0, microsecond=0)
 start_utc = local_start.astimezone(ZoneInfo('UTC')).isoformat().replace('+00:00', 'Z')
 slot = expect('/api/v1/admin/slots', 201, 'POST', {'visitTypeId': visit_id, 'startsAt': start_utc, 'capacity': 1}, admin)
+expect(f'/api/v1/admin/visits/{visit_id}', 200, 'PATCH', {'status': 'PUBLISHED'}, admin)
 slot_id = slot['id']; date = local_start.date().isoformat()
 assert len(expect(f'/api/v1/public/visits/{visit_id}/slots?' + urlencode({'date': date, 'participants': 1}), 200)) == 1
 

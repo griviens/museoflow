@@ -39,7 +39,7 @@
         ],
         "operationId": "api001_catalogo_pubblicato",
         "summary": "API-001 · Catalogo pubblicato",
-        "description": "Elenca visite pubblicate; non richiede autenticazione.",
+        "description": "Elenca visite pubblicate con durata e periodo di disponibilità.",
         "security": [],
         "responses": {
           "200": {
@@ -55,7 +55,9 @@
                       "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
                       "title": "Percorso delle Collezioni",
                       "description": "Visita guidata alla collezione permanente.",
-                      "durationMinutes": 60
+                      "durationMinutes": 60,
+                      "availabilityStartDate": "2026-12-18",
+                      "availabilityEndDate": "2026-12-30"
                     }
                   ]
                 }
@@ -90,7 +92,7 @@
         ],
         "operationId": "api002_dettaglio_visita",
         "summary": "API-002 · Dettaglio visita",
-        "description": "Dettaglio di una visita pubblicata.",
+        "description": "Restituisce dati e periodo di disponibilità della visita pubblicata.",
         "security": [],
         "parameters": [
           {
@@ -116,7 +118,9 @@
                   "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
                   "title": "Percorso delle Collezioni",
                   "description": "Visita guidata alla collezione permanente.",
-                  "durationMinutes": 60
+                  "durationMinutes": 60,
+                  "availabilityStartDate": "2026-12-18",
+                  "availabilityEndDate": "2026-12-30"
                 }
               }
             }
@@ -149,7 +153,7 @@
         ],
         "operationId": "api003_disponibilit_e_smart_booking",
         "summary": "API-003 · Disponibilità e Smart Booking",
-        "description": "Filtra le fasce ammissibili per data e partecipanti, calcola l'occupazione proiettata e ordina deterministicamente le alternative. A parità di occupazione usa la preferenza oraria facoltativa, se fornita.",
+        "description": "Filtra per data e partecipanti le fasce prenotabili comprese nel periodo di disponibilità della visita e ordina deterministicamente le alternative.",
         "security": [],
         "parameters": [
           {
@@ -834,7 +838,7 @@
         ],
         "operationId": "api011_visite_backoffice",
         "summary": "API-011 · Visite backoffice",
-        "description": "Include visite in bozza, pubblicate e archiviate.",
+        "description": "Include visite in bozza, pubblicate e archiviate con periodo di disponibilità.",
         "security": [
           {
             "bearerAuth": []
@@ -857,7 +861,9 @@
                     "title": "Percorso delle Collezioni",
                     "description": "Visita guidata alla collezione permanente.",
                     "durationMinutes": 60,
-                    "status": "PUBLISHED"
+                    "status": "PUBLISHED",
+                    "availabilityStartDate": "2026-12-18",
+                    "availabilityEndDate": "2026-12-30"
                   }
                 ]
               }
@@ -904,7 +910,7 @@
         ],
         "operationId": "api012_crea_visita",
         "summary": "API-012 · Crea visita",
-        "description": "Crea una visita DRAFT.",
+        "description": "Crea una visita DRAFT con periodo di disponibilità esplicito.",
         "security": [
           {
             "bearerAuth": []
@@ -920,7 +926,9 @@
               "example": {
                 "title": "Percorso delle Collezioni",
                 "description": "Visita guidata alla collezione permanente.",
-                "durationMinutes": 60
+                "durationMinutes": 60,
+                "availabilityStartDate": "2026-12-18",
+                "availabilityEndDate": "2027-01-18"
               }
             }
           }
@@ -938,7 +946,9 @@
                   "title": "Percorso delle Collezioni",
                   "description": "Visita guidata alla collezione permanente.",
                   "durationMinutes": 60,
-                  "status": "PUBLISHED"
+                  "status": "PUBLISHED",
+                  "availabilityStartDate": "2026-12-18",
+                  "availabilityEndDate": "2026-12-30"
                 }
               }
             }
@@ -1001,7 +1011,7 @@
         ],
         "operationId": "api013_aggiorna_visita_e_stato",
         "summary": "API-013 · Aggiorna visita e stato",
-        "description": "Modifica dati e/o effettua le transizioni previste della visita.",
+        "description": "Modifica i dati e il periodo della visita; il nuovo range deve includere le fasce future già configurate.",
         "security": [
           {
             "bearerAuth": []
@@ -1026,7 +1036,10 @@
               "schema": {
                 "$ref": "#/components/schemas/UpdateVisitRequest"
               },
-              "example": {}
+              "example": {
+                "availabilityStartDate": "2026-12-18",
+                "availabilityEndDate": "2027-01-18"
+              }
             }
           }
         },
@@ -1043,7 +1056,9 @@
                   "title": "Percorso delle Collezioni",
                   "description": "Visita guidata alla collezione permanente.",
                   "durationMinutes": 60,
-                  "status": "PUBLISHED"
+                  "status": "PUBLISHED",
+                  "availabilityStartDate": "2026-12-18",
+                  "availabilityEndDate": "2026-12-30"
                 }
               }
             }
@@ -1136,7 +1151,7 @@
         ],
         "operationId": "api014_fasce_backoffice",
         "summary": "API-014 · Fasce backoffice",
-        "description": "Elenca le fasce amministrative nell’intervallo specificato.",
+        "description": "Elenca le fasce amministrative nell’intervallo specificato, facoltativamente filtrate per visita.",
         "security": [
           {
             "bearerAuth": []
@@ -1161,6 +1176,16 @@
               "type": "string",
               "format": "date",
               "example": "2026-12-18"
+            }
+          },
+          {
+            "in": "query",
+            "name": "visitTypeId",
+            "required": false,
+            "description": "Limita i risultati alle fasce della visita selezionata.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1245,7 +1270,7 @@
         ],
         "operationId": "api015_crea_fascia",
         "summary": "API-015 · Crea fascia",
-        "description": "Crea una fascia con endsAt derivato dalla durata della visita.",
+        "description": "Crea una fascia nel periodo della visita; endsAt deriva dalla durata prevista.",
         "security": [
           {
             "bearerAuth": []
@@ -2039,7 +2064,7 @@
         ],
         "operationId": "api021_dashboard",
         "summary": "API-021 · Dashboard",
-        "description": "Calcola i KPI delle visite comprese nell’intervallo (filtro per startsAt).",
+        "description": "Calcola KPI di affluenza, distribuzione presenze e occupazione delle fasce per visita nell’intervallo selezionato (filtro per startsAt).",
         "security": [
           {
             "bearerAuth": []
@@ -2088,7 +2113,10 @@
                       "startsAt": "2026-12-18T09:00:00Z",
                       "capacity": 30,
                       "reservedParticipants": 16,
-                      "occupancyRate": 0.5333
+                      "occupancyRate": 0.5333,
+                      "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7002",
+                      "visitTitle": "Percorso delle Collezioni",
+                      "checkedInParticipants": 12
                     }
                   ]
                 }
@@ -2752,13 +2780,25 @@
             "type": "integer",
             "example": 60,
             "minimum": 1
+          },
+          "availabilityStartDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-18"
+          },
+          "availabilityEndDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-30"
           }
         },
         "required": [
           "id",
           "title",
           "description",
-          "durationMinutes"
+          "durationMinutes",
+          "availabilityStartDate",
+          "availabilityEndDate"
         ]
       },
       "VisitListResponse": {
@@ -2808,6 +2848,16 @@
               "PUBLISHED",
               "ARCHIVED"
             ]
+          },
+          "availabilityStartDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-18"
+          },
+          "availabilityEndDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-30"
           }
         },
         "required": [
@@ -2815,7 +2865,9 @@
           "title",
           "description",
           "durationMinutes",
-          "status"
+          "status",
+          "availabilityStartDate",
+          "availabilityEndDate"
         ]
       },
       "SlotAvailability": {
@@ -3093,12 +3145,24 @@
             "type": "integer",
             "example": 60,
             "minimum": 1
+          },
+          "availabilityStartDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-18"
+          },
+          "availabilityEndDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-18"
           }
         },
         "required": [
           "title",
           "description",
-          "durationMinutes"
+          "durationMinutes",
+          "availabilityStartDate",
+          "availabilityEndDate"
         ]
       },
       "UpdateVisitRequest": {
@@ -3128,6 +3192,16 @@
               "PUBLISHED",
               "ARCHIVED"
             ]
+          },
+          "availabilityStartDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-18"
+          },
+          "availabilityEndDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-18"
           }
         },
         "description": "Almeno un campo. Le transizioni di stato sono validate dal backend."
@@ -3410,6 +3484,16 @@
             "format": "uuid",
             "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
           },
+          "visitTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7002"
+          },
+          "visitTitle": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Percorso delle Collezioni"
+          },
           "startsAt": {
             "type": "string",
             "format": "date-time",
@@ -3423,6 +3507,10 @@
             "type": "integer",
             "example": 16
           },
+          "checkedInParticipants": {
+            "type": "integer",
+            "example": 12
+          },
           "occupancyRate": {
             "type": "number",
             "example": 0.5333
@@ -3430,9 +3518,12 @@
         },
         "required": [
           "slotId",
+          "visitTypeId",
+          "visitTitle",
           "startsAt",
           "capacity",
           "reservedParticipants",
+          "checkedInParticipants",
           "occupancyRate"
         ]
       },

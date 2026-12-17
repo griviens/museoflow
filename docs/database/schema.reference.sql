@@ -32,10 +32,13 @@ CREATE TABLE visit_types (
   title varchar(160) NOT NULL,
   description text NOT NULL DEFAULT '',
   duration_minutes integer NOT NULL CHECK (duration_minutes > 0),
+  availability_start_date date NOT NULL,
+  availability_end_date date NOT NULL,
   status varchar(12) NOT NULL DEFAULT 'DRAFT'
     CHECK (status IN ('DRAFT','PUBLISHED','ARCHIVED')),
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT visit_type_availability_range CHECK (availability_end_date >= availability_start_date)
 );
 
 CREATE TABLE visit_slots (

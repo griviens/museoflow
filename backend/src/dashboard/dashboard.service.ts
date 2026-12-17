@@ -6,6 +6,8 @@ import { DashboardQueryDto } from './dto/dashboard-query.dto';
 const VALID_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
 export type DashboardSourceSlot = {
   id: string;
+  visitTypeId: string;
+  visitTitle: string;
   startsAt: Date;
   capacity: number;
   bookings: Array<{ status: string; participants: number }>;
@@ -23,9 +25,12 @@ export function aggregateDashboard(from: string, to: string, source: DashboardSo
     checkedInParticipants += valid.filter((booking) => booking.status === 'CHECKED_IN').reduce((total, booking) => total + booking.participants, 0);
     return {
       slotId: slot.id,
+      visitTypeId: slot.visitTypeId,
+      visitTitle: slot.visitTitle,
       startsAt: slot.startsAt,
       capacity: slot.capacity,
       reservedParticipants: reservedForSlot,
+      checkedInParticipants: valid.filter((booking) => booking.status === 'CHECKED_IN').reduce((total, booking) => total + booking.participants, 0),
       occupancyRate: slot.capacity > 0 ? reservedForSlot / slot.capacity : 0,
     };
   });
@@ -47,10 +52,14 @@ export class DashboardService {
       where: { startsAt: { gte: range.start, lt: range.end } },
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
       select: {
-        id: true, startsAt: true, capacity: true,
+        id: true, visitTypeId: true, startsAt: true, capacity: true,
+        visitType: { select: { title: true } },
         bookings: { where: { status: { in: VALID_STATUSES } }, select: { status: true, participants: true } },
       },
     });
-    return aggregateDashboard(query.from, query.to, slots);
+    return aggregateDashboard(query.from, query.to, slots.map((slot) => ({
+      ...slot,
+      visitTitle: slot.visitType.title,
+    })));
   }
 }

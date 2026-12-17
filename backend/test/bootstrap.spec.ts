@@ -105,7 +105,7 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/public/visits'].get.security).toEqual([]);
     expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants','preferredTime']);
     expect(body.paths['/public/visits/{id}/slots'].get.parameters.find((item: { name: string }) => item.name === 'preferredTime')).toMatchObject({ required: false, schema: { format: 'time' } });
-    expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to']);
+    expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to','visitTypeId']);
     expect(body.components.schemas.VisitAdmin.properties.title).toMatchObject({ minLength: 1, maxLength: 160 });
     expect(body.paths['/me/bookings'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateBookingRequest');
     expect(body.paths['/me/bookings'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/BookingDetail');

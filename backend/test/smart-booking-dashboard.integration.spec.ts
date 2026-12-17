@@ -14,9 +14,10 @@ const aId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de003';
 const bId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de004';
 const cId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de005';
 const dId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de006';
+const visitTitle = 'Percorso della collezione';
 const testDate = '2030-07-12';
 const slot = (id: string, hourUtc: number, capacity: number, participants: number[]) => ({
-  id, startsAt: new Date(Date.UTC(2030, 6, 12, hourUtc)), endsAt: new Date(Date.UTC(2030, 6, 12, hourUtc + 1)), capacity,
+  id, visitTypeId: visitId, visitType: { title: visitTitle }, startsAt: new Date(Date.UTC(2030, 6, 12, hourUtc)), endsAt: new Date(Date.UTC(2030, 6, 12, hourUtc + 1)), capacity,
   bookings: participants.map((count) => ({ participants: count })),
 });
 
@@ -31,7 +32,7 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
     jest.clearAllMocks();
     process.env.JWT_ACCESS_SECRET = 'test-secret-with-at-least-thirty-two-characters';
     process.env.JWT_ISSUER = 'museoflow'; process.env.JWT_AUDIENCE = 'museoflow-api'; process.env.APP_ENV = 'test'; process.env.SWAGGER_ENABLED = 'true';
-    visitType.findFirst.mockResolvedValue({ id: visitId });
+    visitType.findFirst.mockResolvedValue({ id: visitId, availabilityStartDate: new Date('2020-01-01T00:00:00Z'), availabilityEndDate: new Date('2040-12-31T00:00:00Z') });
     visitSlot.findMany.mockResolvedValue([
       slot(aId, 8, 20, [4, 2]),
       slot(bId, 9, 10, [2]),
@@ -88,23 +89,23 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
   it('TA-17: esclude annullate, conta partecipanti CHECKED_IN e gestisce il denominatore zero', () => {
     const startsAt = new Date('2030-07-12T08:00:00Z');
     const data = aggregateDashboard(testDate, testDate, [
-      { id: aId, startsAt, capacity: 10, bookings: [{ status: 'CONFIRMED', participants: 2 }, { status: 'CHECKED_IN', participants: 3 }, { status: 'CANCELLED', participants: 9 }] },
-      { id: bId, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, bookings: [{ status: 'CANCELLED', participants: 4 }] },
+      { id: aId, visitTypeId: visitId, visitTitle, startsAt, capacity: 10, bookings: [{ status: 'CONFIRMED', participants: 2 }, { status: 'CHECKED_IN', participants: 3 }, { status: 'CANCELLED', participants: 9 }] },
+      { id: bId, visitTypeId: visitId, visitTitle, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, bookings: [{ status: 'CANCELLED', participants: 4 }] },
     ]);
     expect(data).toMatchObject({ validBookings: 2, reservedParticipants: 5, checkedInParticipants: 3, attendanceRate: 0.6 });
     expect(data.slots).toEqual([
-      { slotId: aId, startsAt, capacity: 10, reservedParticipants: 5, occupancyRate: 0.5 },
-      { slotId: bId, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, reservedParticipants: 0, occupancyRate: 0 },
+      { slotId: aId, visitTypeId: visitId, visitTitle, startsAt, capacity: 10, reservedParticipants: 5, checkedInParticipants: 3, occupancyRate: 0.5 },
+      { slotId: bId, visitTypeId: visitId, visitTitle, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, reservedParticipants: 0, checkedInParticipants: 0, occupancyRate: 0 },
     ]);
     expect(aggregateDashboard(testDate, testDate, []).attendanceRate).toBeNull();
   });
 
   it('TA-17: valida l’intervallo e ordina le fasce della dashboard', async () => {
-    visitSlot.findMany.mockResolvedValue([{ id: aId, startsAt: new Date('2030-07-12T09:00:00Z'), capacity: 10, bookings: [] }]);
+    visitSlot.findMany.mockResolvedValue([{ ...slot(aId, 9, 10, []), bookings: [] }]);
     await request(app.getHttpServer()).get('/api/v1/admin/dashboard').set('Authorization', await bearer('ADMIN')).query({ from: '2030-07-13', to: testDate }).expect(400);
     await request(app.getHttpServer()).get('/api/v1/admin/dashboard').set('Authorization', await bearer('ADMIN')).query({ from: '2030-02-31', to: testDate }).expect(400);
     await request(app.getHttpServer()).get('/api/v1/admin/dashboard').set('Authorization', await bearer('ADMIN')).query({ from: testDate, to: testDate }).expect(200);
-    expect(visitSlot.findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], select: expect.objectContaining({ bookings: { where: { status: { in: ['CONFIRMED', 'CHECKED_IN'] } }, select: { status: true, participants: true } } }) }));
+    expect(visitSlot.findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], select: expect.objectContaining({ visitTypeId: true, visitType: { select: { title: true } }, bookings: { where: { status: { in: ['CONFIRMED', 'CHECKED_IN'] } }, select: { status: true, participants: true } } }) }));
   });
 });
 

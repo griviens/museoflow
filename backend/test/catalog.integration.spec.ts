@@ -15,7 +15,7 @@ const slotTime = new Date(Date.now() + 86_400_000);
 
 describe('Incremento 2 · API catalogo e backoffice', () => {
   let app: INestApplication;
-  const visitType = { id: visitId, title: 'Percorso', description: 'Descrizione', durationMinutes: 60, status: 'PUBLISHED', createdAt: new Date() };
+  const visitType = { id: visitId, title: 'Percorso', description: 'Descrizione', durationMinutes: 60, availabilityStartDate: new Date('2026-01-01T00:00:00Z'), availabilityEndDate: new Date('2028-12-31T00:00:00Z'), status: 'PUBLISHED', createdAt: new Date() };
   const visitSlot = { id: slotId, visitTypeId: visitId, startsAt: slotTime, endsAt: new Date(slotTime.getTime() + 3_600_000), capacity: 10, status: 'OPEN', visitType };
   const visits = {
     findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn(), update: jest.fn(), count: jest.fn(),
@@ -72,7 +72,9 @@ describe('Incremento 2 · API catalogo e backoffice', () => {
     for (const role of ['VISITOR', 'OPERATOR'] as const) for (const [path, method] of adminRoutes) {
       await request(app.getHttpServer())[method](path).set('Authorization', await bearer(role)).expect(403);
     }
-    await request(app.getHttpServer()).post('/api/v1/admin/visits').set('Authorization', await bearer('ADMIN')).send({ title: 'Nuova visita', description: '', durationMinutes: 30 }).expect(201).expect(({ body }) => expect(body.status).toBe('DRAFT'));
+    await request(app.getHttpServer()).post('/api/v1/admin/visits').set('Authorization', await bearer('ADMIN')).send({ title: 'Nuova visita', description: '', durationMinutes: 30, availabilityStartDate: '2026-12-18', availabilityEndDate: '2027-01-18' }).expect(201).expect(({ body }) => { expect(body.status).toBe('DRAFT'); expect(body.availabilityStartDate).toBe('2026-12-18'); });
+    await request(app.getHttpServer()).post('/api/v1/admin/visits').set('Authorization', await bearer('ADMIN')).send({ title: 'Range errato', description: '', durationMinutes: 30, availabilityStartDate: '2027-01-18', availabilityEndDate: '2026-12-18' }).expect(400);
+    slots.findFirst.mockResolvedValueOnce({ id: slotId });
     await request(app.getHttpServer()).patch(`/api/v1/admin/visits/${visitId}`).set('Authorization', await bearer('ADMIN')).send({ status: 'PUBLISHED' }).expect(200);
     await request(app.getHttpServer()).patch(`/api/v1/admin/visits/${visitId}`).set('Authorization', await bearer('ADMIN')).send({}).expect(400);
   });
@@ -87,5 +89,7 @@ describe('Incremento 2 · API catalogo e backoffice', () => {
     slots.findUnique.mockResolvedValue({ ...visitSlot });
     slots.findFirst.mockResolvedValueOnce({ id: slotId });
     await request(app.getHttpServer()).post('/api/v1/admin/slots').set('Authorization', await bearer('ADMIN')).send({ visitTypeId: visitId, startsAt: new Date(slotTime.getTime() + 30_000).toISOString(), capacity: 10 }).expect(409);
+    slots.findFirst.mockResolvedValue(null);
+    await request(app.getHttpServer()).post('/api/v1/admin/slots').set('Authorization', await bearer('ADMIN')).send({ visitTypeId: visitId, startsAt: '2029-01-01T10:00:00.000Z', capacity: 10 }).expect(400);
   });
 });

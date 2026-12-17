@@ -3,9 +3,12 @@ import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 @ApiSchema({ name: 'SlotOccupancy' })
 export class SlotOccupancyDto {
   @ApiProperty({ format: 'uuid' }) slotId!: string;
+  @ApiProperty({ format: 'uuid' }) visitTypeId!: string;
+  @ApiProperty({ minLength: 1 }) visitTitle!: string;
   @ApiProperty({ format: 'date-time' }) startsAt!: Date;
   @ApiProperty({ type: 'integer' }) capacity!: number;
   @ApiProperty({ type: 'integer' }) reservedParticipants!: number;
+  @ApiProperty({ type: 'integer' }) checkedInParticipants!: number;
   @ApiProperty({ type: 'number' }) occupancyRate!: number;
 }
 

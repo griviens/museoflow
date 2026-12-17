@@ -24,9 +24,9 @@ export default function AuthPage() {
   async function signOut() { setBusy(true); try { await logout(); setUser(null); setMessage('Sessione terminata.'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Logout non riuscito.'); } finally { setBusy(false); } }
   return <main className="identity">
     <a className="back" href="/">← MuseoFlow</a>
-    <p className="label">AREA PERSONALE · INCREMENTO IDENTITY</p>
+    <p className="label">AREA PERSONALE</p>
     <h1>{user ? 'Il tuo profilo' : mode === 'login' ? 'Bentornato.' : 'Crea il tuo account.'}</h1>
-    {user ? <section className="profile" aria-live="polite"><p><strong>{user.displayName}</strong></p><p>{user.email}</p><p>Ruolo: {user.role}</p>{user.role === 'VISITOR' && <Link href="/account/bookings">Le mie prenotazioni</Link>}<button disabled={busy} onClick={signOut}>Esci</button></section> : <>
+    {user ? <section className="profile" aria-live="polite"><p><strong>{user.displayName}</strong></p><p>{user.email}</p><p>Ruolo: {user.role}</p><Link href="/visits">Esplora le visite</Link>{user.role === 'VISITOR' && <Link href="/account/bookings">Le mie prenotazioni</Link>}{user.role === 'OPERATOR' && <Link href="/admin/check-in">Verifica ingressi</Link>}{user.role === 'ADMIN' && <><Link href="/admin/catalog">Gestione visite</Link><Link href="/admin/check-in">Verifica ingressi</Link><Link href="/admin/dashboard">Dashboard affluenza</Link></>}<button disabled={busy} onClick={signOut}>Esci</button></section> : <>
       <div className="tabs"><button aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setMessage(''); }}>Accedi</button><button aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setMessage(''); }}>Registrati</button></div>
       <form onSubmit={submit}>
         {mode === 'register' && <label>Nome visualizzato<input autoComplete="name" required minLength={2} maxLength={120} value={displayName} onChange={(e) => setDisplayName(e.target.value)} /></label>}

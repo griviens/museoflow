@@ -47,17 +47,17 @@ def call(path, method='GET', payload=None, token=None, expected=200):
 login = call('/api/v1/auth/login', 'POST', {'email': email, 'password': password})
 token = login['accessToken']
 stamp = datetime.now().strftime('%Y%m%d%H%M%S')
-visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45}, token, 201)
+visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, token, 201)
 visit_id = visit['id']
 assert visit['status'] == 'DRAFT'
 assert all(item['id'] != visit_id for item in call('/api/v1/public/visits')['items'])
-visit = call(f'/api/v1/admin/visits/{visit_id}', 'PATCH', {'status': 'PUBLISHED'}, token)
-assert visit['status'] == 'PUBLISHED'
-assert call(f'/api/v1/public/visits/{visit_id}')['id'] == visit_id
 
 rome_start = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=2)).replace(hour=13, minute=0, second=0, microsecond=0)
 starts_at = rome_start.astimezone(ZoneInfo('UTC')).isoformat().replace('+00:00', 'Z')
 slot = call('/api/v1/admin/slots', 'POST', {'visitTypeId': visit_id, 'startsAt': starts_at, 'capacity': 8}, token, 201)
+visit = call(f'/api/v1/admin/visits/{visit_id}', 'PATCH', {'status': 'PUBLISHED'}, token)
+assert visit['status'] == 'PUBLISHED'
+assert call(f'/api/v1/public/visits/{visit_id}')['id'] == visit_id
 assert slot['endsAt'] and slot['reservedSeats'] == 0
 day = rome_start.date().isoformat()
 listed = call('/api/v1/admin/slots?' + urlencode({'from': day, 'to': day}), token=token)

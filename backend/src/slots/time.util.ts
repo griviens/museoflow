@@ -1,4 +1,7 @@
 const ROME = 'Europe/Rome';
+export function museumDateForInstant(value: Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: ROME, year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+}
 export function isValidCalendarDate(value: string) {
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;

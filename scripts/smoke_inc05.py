@@ -49,10 +49,10 @@ stamp = secrets.token_hex(5)
 admin = call('/auth/login', 'POST', {'email': env['ADMIN_EMAIL'], 'password': env['ADMIN_PASSWORD']})
 admin_token = admin['accessToken']
 date = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).date().isoformat()
-visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45}, admin_token, 201)
-call(f"/admin/visits/{visit['id']}", 'PATCH', {'status': 'PUBLISHED'}, admin_token)
+visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin_token, 201)
 early = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '09:00'), 'capacity': 10}, admin_token, 201)
 late = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '15:00'), 'capacity': 10}, admin_token, 201)
+call(f"/admin/visits/{visit['id']}", 'PATCH', {'status': 'PUBLISHED'}, admin_token)
 
 visitor_email = f'inc05-{stamp}@example.test'
 visitor_password = secrets.token_urlsafe(24) + 'Aa1!'

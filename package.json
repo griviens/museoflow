@@ -20,7 +20,9 @@
     "test:ui:inc06": "node scripts/e2e_inc06.mjs",
     "db:generate": "prisma generate --schema database/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema database/schema.prisma",
-    "db:seed": "node database/seed.mjs"
+    "db:seed": "node database/seed.mjs",
+    "db:reset-demo": "node database/seed.mjs --reset-demo",
+    "test:ui:navigation": "node scripts/e2e_role_navigation.mjs"
   },
   "dependencies": {
     "prisma": "6.19.3"

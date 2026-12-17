@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, Matches, Min, Validate } from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Matches, Min, Validate } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { isValidCalendarDate } from '../time.util';
 import { ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
@@ -24,4 +24,6 @@ export class AdminSlotsQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) from!: string;
   @ApiProperty({ format: 'date', example: '2026-12-18' })
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) to!: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Limita i risultati alle fasce della visita selezionata.' })
+  @IsOptional() @IsUUID() visitTypeId?: string;
 }

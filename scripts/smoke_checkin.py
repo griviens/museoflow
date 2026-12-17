@@ -41,8 +41,7 @@ def expect(path, wanted, method='GET', payload=None, token=None):
 
 admin = expect('/api/v1/auth/login', 200, 'POST', {'email': secret('ADMIN_EMAIL'), 'password': secret('ADMIN_PASSWORD')})['accessToken']
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45}, admin)
-expect(f"/api/v1/admin/visits/{visit['id']}", 200, 'PATCH', {'status': 'PUBLISHED'}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin)
 def make_slot(days=0):
     local = datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=days, minutes=15)
     local = local.replace(second=0, microsecond=0)
@@ -54,6 +53,7 @@ other_email = f'inc04-other-{stamp}@example.test'
 expect('/api/v1/auth/register', 201, 'POST', {'email': other_email, 'displayName': 'Other Visitor', 'password': password})
 other = expect('/api/v1/auth/login', 200, 'POST', {'email': other_email, 'password': password})['accessToken']
 slot = make_slot()
+expect(f"/api/v1/admin/visits/{visit['id']}", 200, 'PATCH', {'status': 'PUBLISHED'}, admin)
 booking = expect('/api/v1/me/bookings', 201, 'POST', {'slotId': slot['id'], 'participants': 2}, visitor)
 qr = expect(f"/api/v1/me/bookings/{booking['id']}/qr", 200, token=visitor)
 assert qr['qrPayload'].startswith(f"MF1.{booking['id']}.") and 'QR Test Visitor' not in qr['qrPayload']
