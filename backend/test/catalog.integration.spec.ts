@@ -57,10 +57,10 @@ describe('Incremento 2 · API catalogo e backoffice', () => {
     await request(app.getHttpServer()).get(`/api/v1/public/visits/${visitId}`).expect(404);
   });
 
-  it('TA-02 parziale: filtra per disponibilità e partecipanti e riporta occupazione senza raccomandazione', async () => {
+  it('TA-02: filtra la capienza, calcola l’occupazione prevista e marca la prima fascia consigliata', async () => {
     const response = await request(app.getHttpServer()).get(`/api/v1/public/visits/${visitId}/slots?date=${slotTime.toISOString().slice(0, 10)}&participants=6`).expect(200);
     expect(response.body).toHaveLength(1);
-    expect(response.body[0]).toMatchObject({ remainingSeats: 7, projectedOccupancy: 0.9, isRecommended: false });
+    expect(response.body[0]).toMatchObject({ remainingSeats: 7, projectedOccupancy: 0.9, isRecommended: true });
     slots.findMany.mockResolvedValueOnce([{ ...visitSlot, bookings: [{ participants: 6 }] }]);
     await request(app.getHttpServer()).get(`/api/v1/public/visits/${visitId}/slots?date=${slotTime.toISOString().slice(0, 10)}&participants=5`).expect(200).expect(({ body }) => expect(body).toHaveLength(0));
     await request(app.getHttpServer()).get(`/api/v1/public/visits/${visitId}/slots?date=2026-02-31&participants=1`).expect(400);

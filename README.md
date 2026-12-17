@@ -1,10 +1,9 @@
-# MuseoFlow — Incrementi 0–4
+# MuseoFlow — Incrementi 0–5
 
 Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
-profili applicativi, catalogo pubblico, backoffice, prenotazioni personali e
-check-in tramite QR o verifica manuale. Operative le API API-001–004,
-API-007–020, API-022–027. Gli account pubblici sono sempre `VISITOR`; ranking
-Smart Booking e dashboard restano per incrementi successivi.
+profili applicativi, catalogo pubblico, backoffice, prenotazioni personali,
+check-in tramite QR o verifica manuale, ranking Smart Booking e dashboard
+amministrativa. Gli account pubblici sono sempre `VISITOR`.
 
 ## Configurazione e avvio
 
@@ -33,6 +32,7 @@ python3 scripts/smoke_identity.py http://localhost:3000
 python3 scripts/smoke_catalog.py http://localhost:3000
 python3 scripts/smoke_bookings.py http://localhost:3000
 python3 scripts/smoke_checkin.py http://localhost:3000
+python3 scripts/smoke_inc05.py http://localhost:3000
 ```
 
 - Portale: <http://localhost:3000>
@@ -41,6 +41,7 @@ python3 scripts/smoke_checkin.py http://localhost:3000
 - Backoffice catalogo: <http://localhost:3000/admin/catalog>
 - Area personale: <http://localhost:3000/account/bookings>
 - Check-in operatore: <http://localhost:3000/admin/check-in>
+- Dashboard affluenza: <http://localhost:3000/admin/dashboard>
 - Readiness: <http://localhost:3000/api/v1/health/ready>
 - Swagger UI: <http://localhost:3000/api/v1/docs/>
 - OpenAPI live: <http://localhost:3000/api/v1/docs/openapi.json>
@@ -96,8 +97,7 @@ utenze di esempio se non configurate.
 
 `npm test` esegue Jest/Supertest contro NestJS con il database simulato. Copre
 TA-01, TA-03, TA-04, TA-15, TA-16, TA-18, riuso token, Origin, rate limit,
-TA-05 parziale, TA-06, TA-07, TA-08 e TA-09, Swagger e guard di ruolo. TA-02 resta parziale: data, partecipanti e disponibilità
-sono filtrati; il ranking sarà aggiunto nell’incremento 5.
+TA-05 parziale, TA-06, TA-07, TA-08, TA-09, TA-02 e TA-17, Swagger e guard di ruolo.
 `smoke_identity.py` percorre anche i flussi HTTP reali attraverso Compose e quindi
 usa PostgreSQL e il proxy Next, inclusa una rotazione refresh concorrente. `verify:contracts` controlla la baseline OpenAPI
 statica e la tracciabilità documentale; le API non implementate restano fuori
@@ -111,18 +111,26 @@ ownership, RBAC, firma alterata, risoluzione, check-in QR/manuale, doppio
 check-in sequenziale e concorrente (201/409), annullamento operativo e QR
 associato a una prenotazione annullata. `npm run test:ui:inc04` esegue con Chrome
 headless il flusso VISITOR→QR→OPERATOR e aggiorna gli screenshot di evidenza.
+`smoke_inc05.py` verifica API-003 e API-021 con dati sintetici, inclusi
+preferenza oraria, cancellazioni escluse dai KPI e accesso ADMIN.
+`npm run test:ui:inc05` verifica nel browser la ricerca suggerita, la libertà di
+scelta della fascia e la dashboard desktop/mobile. Le evidenze sono elencate in
+`docs/evidence/evidence-index.md`.
 
 L’incremento 2 non richiede una nuova migration: `visit_types`, `visit_slots` e
 `bookings` erano già state create dalla migration Bootstrap con i campi necessari.
 Le fasce terminano all’orario calcolato dalla durata visita; la query backoffice
 interpreta le date nel fuso `Europe/Rome` e restituisce timestamp ISO in UTC.
 L’API pubblica calcola i posti residui sommando i partecipanti `CONFIRMED` e
-`CHECKED_IN`; `isRecommended` resta `false` finché non sarà introdotto il ranking.
-Le verifiche eseguite su questo incremento sono `npm run lint`, `npm run build`,
-`npm test --workspace backend -- --runInBand` (23 test), `npm run verify:contracts`,
-`docker compose up --build -d --wait --wait-timeout 180` e
-`python3 scripts/smoke_catalog.py http://localhost:3000`,
-`python3 scripts/smoke_bookings.py http://localhost:3000`.
+`CHECKED_IN`. Smart Booking ordina per occupazione prevista crescente e, a
+parità, per distanza da `preferredTime` (`HH:mm`, orario locale del museo), poi
+per orario di inizio e ID. Senza preferenza usa orario di inizio e ID. Il
+suggerimento non riserva posti e la conferma ricontrolla la capienza in
+transazione. La dashboard aggrega i dati delle fasce nel periodo richiesto,
+escludendo le prenotazioni annullate.
+Le verifiche degli incrementi iniziali sono descritte nei rispettivi report in
+`docs/implementation/`. Per l’incremento 5, comandi ed esiti sono riportati in
+`docs/implementation/SMART_BOOKING_DASHBOARD_REPORT.md`.
 
 L’incremento 3 non richiede migration aggiuntive: `bookings` e `booking_events`
 erano già nella migration Bootstrap. Ogni creazione e annullamento salva evento e
@@ -183,7 +191,13 @@ curl -i http://localhost:3000/api/v1/admin/visits \
   -H 'Authorization: Bearer <accessToken-della-risposta-login>'
 curl -i 'http://localhost:3000/api/v1/admin/slots?from=2026-12-18&to=2026-12-18' \
   -H 'Authorization: Bearer <accessToken-della-risposta-login>'
+curl -i 'http://localhost:3000/api/v1/public/visits/<id-visita>/slots?date=2026-12-18&participants=2&preferredTime=10%3A00'
+curl -i 'http://localhost:3000/api/v1/admin/dashboard?from=2026-12-18&to=2026-12-18' \
+  -H 'Authorization: Bearer <accessToken-della-risposta-login>'
 ```
+
+`preferredTime` è facoltativo e usa `HH:mm` nell’orario locale del museo. API-021
+richiede il ruolo ADMIN e restituisce valori calcolati sulle fasce del periodo.
 
 Con accesso di un VISITOR, le prenotazioni si verificano così:
 

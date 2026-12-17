@@ -15,6 +15,7 @@
     "test": "npm test --workspace backend",
     "verify:contracts": "python3 scripts/verify_contract.py",
     "test:ui:inc04": "node scripts/e2e_inc04.mjs",
+    "test:ui:inc05": "node scripts/e2e_inc05.mjs",
     "db:generate": "prisma generate --schema database/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema database/schema.prisma",
     "db:seed": "node database/seed.mjs"

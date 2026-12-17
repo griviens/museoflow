@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
-// Struttura riservata agli incrementi successivi; nessuna funzionalità esposta.
-@Module({})
+import { PrismaModule } from '../prisma/prisma.module';
+import { SmartBookingService } from './smart-booking.service';
+@Module({ imports: [PrismaModule], providers: [SmartBookingService], exports: [SmartBookingService] })
 export class SmartBookingModule {}

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, Matches, Min, Validate } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsInt, IsOptional, Matches, Min, Validate } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { isValidCalendarDate } from '../time.util';
 import { ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
@@ -15,6 +15,8 @@ export class PublicSlotsQueryDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) date!: string;
   @ApiProperty({ minimum: 1, example: 2 })
   @Transform(({ value }) => Number(value)) @IsInt() @Min(1) participants!: number;
+  @ApiPropertyOptional({ format: 'time', example: '10:00', pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$' })
+  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) preferredTime?: string;
 }
 
 export class AdminSlotsQueryDto {

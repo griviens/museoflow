@@ -1,0 +1,22 @@
+'use client';
+import Link from 'next/link';
+import { FormEvent, useEffect, useState } from 'react';
+import { apiRequest, profile, type Profile } from '../../auth/auth-client';
+
+type SlotOccupancy = { slotId: string; startsAt: string; capacity: number; reservedParticipants: number; occupancyRate: number };
+type Dashboard = { from: string; to: string; validBookings: number; reservedParticipants: number; checkedInParticipants: number; attendanceRate: number | null; slots: SlotOccupancy[] };
+const dateInRome = (date: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+function initialPeriod() { const from = dateInRome(new Date()); const to = new Date(`${from}T12:00:00Z`); to.setUTCDate(to.getUTCDate() + 6); return { from, to: dateInRome(to) }; }
+const percent = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 1 });
+export default function DashboardPage() {
+  const initial = initialPeriod();
+  const [user, setUser] = useState<Profile | null>(null); const [from, setFrom] = useState(initial.from); const [to, setTo] = useState(initial.to); const [data, setData] = useState<Dashboard | null>(null); const [error, setError] = useState(''); const [loading, setLoading] = useState(false);
+  useEffect(() => { profile().then((current) => { if (!current) throw new Error('Accedi con un account amministratore.'); if (current.role !== 'ADMIN') throw new Error('Dashboard riservata agli amministratori.'); setUser(current); }).catch((e: Error) => setError(e.message)); }, []);
+  async function load(event?: FormEvent) { event?.preventDefault(); setError(''); setLoading(true); try { setData(await apiRequest<Dashboard>(`/admin/dashboard?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {}, true)); } catch (e) { setError((e as Error).message); } finally { setLoading(false); } }
+  useEffect(() => { if (user?.role === 'ADMIN') void load(); }, [user]);
+  return <main className="catalog dashboard"><Link href="/">← MuseoFlow</Link><p className="label">AMMINISTRAZIONE · DATI APPLICATIVI</p><h1>Affluenza</h1><p>Indicatori calcolati sulle prenotazioni e sugli ingressi registrati nel periodo selezionato.</p>{error && <p className="notice error" role="alert">{error}</p>}{user?.role === 'ADMIN' && <>
+    <form className="search-form dashboard-period" onSubmit={load}><label>Dal<input aria-label="Dal" type="date" value={from} onChange={(e) => setFrom(e.target.value)} required /></label><label>Al<input aria-label="Al" type="date" value={to} onChange={(e) => setTo(e.target.value)} required /></label><button disabled={loading}>{loading ? 'Aggiornamento…' : 'Aggiorna'}</button></form>
+    {data && <><p className="period-caption">Periodo fasce orarie · {data.from} – {data.to}</p><section className="kpi-grid" aria-label="Indicatori del periodo"><article className="kpi-card"><p>Prenotazioni valide</p><strong>{data.validBookings}</strong><small>Confermate o con check-in</small></article><article className="kpi-card"><p>Partecipanti prenotati</p><strong>{data.reservedParticipants}</strong><small>Escluse le prenotazioni annullate</small></article><article className="kpi-card"><p>Partecipanti registrati</p><strong>{data.checkedInParticipants}</strong><small>Gruppi con ingresso registrato</small></article><article className="kpi-card"><p>Tasso di presenza</p><strong>{data.attendanceRate === null ? 'N/D' : percent.format(data.attendanceRate)}</strong><small>{data.attendanceRate === null ? 'Nessun partecipante prenotato' : 'Ingressi / partecipanti prenotati'}</small></article></section>
+      <section className="admin-section occupancy-section"><h2>Occupazione per fascia</h2>{data.slots.length === 0 ? <p className="empty-state">Nessuna fascia nel periodo. Gli indicatori del periodo sono pari a zero.</p> : <div className="occupancy-list">{data.slots.map((slot) => <article className="occupancy-row" key={slot.slotId}><div className="occupancy-heading"><strong>{new Date(slot.startsAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' })}</strong><span>{slot.reservedParticipants} / {slot.capacity} partecipanti · {percent.format(slot.occupancyRate)}</span></div><div className="occupancy-track" role="img" aria-label={`Occupazione ${percent.format(slot.occupancyRate)}`}><span style={{ width: `${Math.min(100, Math.max(0, slot.occupancyRate * 100))}%` }} /></div></article>)}</div>}</section>
+    </>}{loading && !data && <p role="status">Caricamento indicatori…</p>}</>}</main>;
+}

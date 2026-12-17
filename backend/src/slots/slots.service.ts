@@ -1,18 +1,19 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { SmartBookingService } from '../smart-booking/smart-booking.service';
 import { AdminSlotsQueryDto, PublicSlotsQueryDto } from './dto/slot-query.dto';
 import { CreateSlotDto } from './dto/create-slot.dto';
 import { UpdateSlotDto } from './dto/update-slot.dto';
-import { dateRange, museumDayRange } from './time.util';
+import { dateRange } from './time.util';
 
-const VALID_BOOKING_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
 const slotSelect = { id: true, visitTypeId: true, startsAt: true, endsAt: true, capacity: true, status: true } as const;
+const VALID_BOOKING_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
 type Tx = Prisma.TransactionClient;
 
 @Injectable()
 export class SlotsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly smartBooking: SmartBookingService) {}
 
   async listAdmin(query: AdminSlotsQueryDto) {
     const range = dateRange(query.from, query.to);
@@ -22,15 +23,7 @@ export class SlotsService {
   }
 
   async publicAvailability(id: string, query: PublicSlotsQueryDto) {
-    const visit = await this.prisma.visitType.findFirst({ where: { id, status: 'PUBLISHED' }, select: { id: true } });
-    if (!visit) throw new NotFoundException();
-    const range = museumDayRange(query.date);
-    const slots = await this.prisma.visitSlot.findMany({ where: { visitTypeId: id, status: 'OPEN', startsAt: { gte: range.start, lt: range.end, gt: new Date() } }, orderBy: { startsAt: 'asc' }, select: { ...slotSelect, bookings: { where: { status: { in: VALID_BOOKING_STATUSES } }, select: { participants: true } } } });
-    return slots.map(({ bookings, ...slot }) => {
-      const reservedSeats = bookings.reduce((n, booking) => n + booking.participants, 0);
-      const remainingSeats = Math.max(0, slot.capacity - reservedSeats);
-      return { id: slot.id, startsAt: slot.startsAt, endsAt: slot.endsAt, capacity: slot.capacity, remainingSeats, projectedOccupancy: (reservedSeats + query.participants) / slot.capacity, isRecommended: false };
-    }).filter((slot) => slot.remainingSeats >= query.participants);
+    return this.smartBooking.findAvailableSlots(id, query);
   }
 
   async create(dto: CreateSlotDto) {

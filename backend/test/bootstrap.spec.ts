@@ -85,6 +85,7 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
       ['/admin/slots', 'get', 'api014_fasce_backoffice', ['200','400','401','403','500']],
       ['/admin/slots', 'post', 'api015_crea_fascia', ['201','400','401','403','404','409','500']],
       ['/admin/slots/{id}', 'patch', 'api016_aggiorna_fascia', ['200','400','401','403','404','409','500']],
+      ['/admin/dashboard', 'get', 'api021_dashboard', ['200','400','401','403','500']],
       ['/me/bookings', 'post', 'api004_crea_prenotazione', ['201','400','401','403','404','409','500']],
       ['/me/bookings', 'get', 'api023_elenco_e_storico_personale', ['200','400','401','403','500']],
       ['/me/bookings/{id}', 'get', 'api024_dettaglio_prenotazione_propria', ['200','401','403','404','500']],
@@ -102,7 +103,8 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/admin/slots'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateSlotRequest');
     expect(body.paths['/admin/slots'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/SlotAdmin');
     expect(body.paths['/public/visits'].get.security).toEqual([]);
-    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants']);
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants','preferredTime']);
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.find((item: { name: string }) => item.name === 'preferredTime')).toMatchObject({ required: false, schema: { format: 'time' } });
     expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to']);
     expect(body.components.schemas.VisitAdmin.properties.title).toMatchObject({ minLength: 1, maxLength: 160 });
     expect(body.paths['/me/bookings'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateBookingRequest');

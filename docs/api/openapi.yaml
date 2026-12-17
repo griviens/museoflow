@@ -95,7 +95,7 @@ paths:
       - Public
       operationId: api003_disponibilit_e_smart_booking
       summary: API-003 · Disponibilità e Smart Booking
-      description: Filtra le fasce ammissibili per data e partecipanti e calcola l'occupazione proiettata. Il ranking Smart Booking è completato nell'incremento 5.
+      description: Filtra le fasce ammissibili per data e partecipanti, calcola l'occupazione proiettata e ordina deterministicamente le alternative. A parità di occupazione usa la preferenza oraria facoltativa, se fornita.
       security: []
       parameters:
       - in: path
@@ -119,6 +119,15 @@ paths:
           type: integer
           example: 2
           minimum: 1
+      - in: query
+        name: preferredTime
+        required: false
+        description: Preferenza di orario locale del museo usata solo come tie-break a parità di occupazione prevista.
+        schema:
+          type: string
+          format: time
+          pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'
+          example: '10:00'
       responses:
         '200':
           description: Operazione completata.

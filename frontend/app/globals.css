@@ -20,6 +20,8 @@ a:focus-visible { outline: 3px solid #28756a; outline-offset: 6px; }
 .availability, .admin-section { margin-top: 30px; }
 .slot-list { padding: 0; list-style: none; }
 .slot-list li, .admin-row { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #e1e4dc; }
+.slot-list button { align-self: center; padding: 8px 12px; border: 1px solid #315e54; border-radius: 6px; background: #315e54; color: white; font: inherit; cursor: pointer; }
+.slot-list button:disabled { opacity: .6; cursor: wait; }
 .admin-row p { margin: 6px 0 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions button { padding: 7px 10px; }
@@ -33,11 +35,28 @@ a:focus-visible { outline: 3px solid #28756a; outline-offset: 6px; }
 .booking-card h2, .booking-detail h2 { margin: 8px 0; font-size: 1.3rem; }
 .booking-card p, .booking-detail p { margin: 8px 0; }
 .booking-detail { position: sticky; top: 20px; }
+.dashboard-period { padding: 18px; border: 1px solid #d5d9d1; border-radius: 12px; background: #fffefa; }
+.dashboard-period label { display: grid; gap: 7px; min-width: 180px; }
+.dashboard-period input { padding: 10px; border: 1px solid #879c96; border-radius: 6px; font: inherit; }
+.dashboard-period button { padding: 10px 14px; border: 1px solid #315e54; border-radius: 6px; background: #315e54; color: white; font: inherit; cursor: pointer; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; margin: 20px 0 30px; }
+.kpi-card { padding: 20px; border: 1px solid #d5d9d1; border-radius: 12px; background: #fffefa; }
+.kpi-card p { margin: 0 0 10px; }
+.kpi-card strong { display: block; font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.2; }
+.kpi-card small { display: block; margin-top: 8px; color: #536963; line-height: 1.4; }
+.period-caption { color: #536963; }
+.occupancy-row { padding: 16px 0; border-top: 1px solid #e1e4dc; }
+.occupancy-heading { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+.occupancy-track { height: 12px; overflow: hidden; border-radius: 8px; background: #e6e9e3; }
+.occupancy-track span { display: block; height: 100%; border-radius: inherit; background: #388477; }
+.recommendation-note { color: #536963; }
+.recommended-badge { margin-left: 8px; color: #17684e; }
 .close-detail { float: right; border: 0; background: transparent; font-size: 1.5rem; cursor: pointer; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; }
 .pagination button { padding: 8px 12px; border: 1px solid #315e54; border-radius: 6px; background: #fffefa; color: inherit; font: inherit; cursor: pointer; }
 .pagination button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 620px) { .catalog { padding: 20px; } .slot-list li, .admin-row { flex-direction: column; } }
+@media (max-width: 620px) { .occupancy-heading { flex-direction: column; gap: 5px; } }
 @media (max-width: 760px) { .booking-layout { grid-template-columns: 1fr; } .booking-detail { position: static; } }
 .identity { max-width: 520px; margin-top: 6vh; }
 .back { display: inline-block; margin-bottom: 48px; }

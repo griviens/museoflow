@@ -169,7 +169,7 @@ ACT-05 · UC-04
 
 ### 7.6 Suggerimento delle fasce
 
-Il sistema filtra fasce prenotabili con residuo sufficiente e ordina i risultati secondo il rapporto di occupazione previsto, senza riservare posti.
+Il sistema filtra fasce prenotabili con residuo sufficiente e ordina i risultati secondo il rapporto di occupazione previsto, senza riservare posti. A parità usa la preferenza `preferredTime` (`HH:mm`, ora locale del museo) quando presente, altrimenti `startsAt` crescente e l'ID come spareggio deterministico. Il parametro è facoltativo e mantiene compatibili le richieste API-003 esistenti.
 
 ACT-06 · UC-01 (dettaglio Smart Booking)
 
