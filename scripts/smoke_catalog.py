@@ -63,7 +63,7 @@ day = rome_start.date().isoformat()
 listed = call('/api/v1/admin/slots?' + urlencode({'from': day, 'to': day}), token=token)
 assert any(item['id'] == slot['id'] for item in listed)
 available = call(f'/api/v1/public/visits/{visit_id}/slots?' + urlencode({'date': day, 'participants': 2}))
-assert len(available) == 1 and available[0]['remainingSeats'] == 8 and available[0]['isRecommended'] is False
+assert len(available) == 1 and available[0]['remainingSeats'] == 8 and available[0]['isRecommended'] is True
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'CLOSED'}, token)
 assert slot['status'] == 'CLOSED'
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'OPEN'}, token)

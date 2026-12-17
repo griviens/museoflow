@@ -7,6 +7,6 @@ export class UpsertVisitDto {
   @IsString() @MinLength(1) @MaxLength(160) title!: string;
   @ApiProperty({ example: 'Visita guidata alla collezione permanente.' })
   @IsString() description!: string;
-  @ApiProperty({ minimum: 1, example: 60 })
+  @ApiProperty({ type: 'integer', minimum: 1, example: 60 })
   @IsInt() @Min(1) durationMinutes!: number;
 }

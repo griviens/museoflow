@@ -4,7 +4,7 @@ export class VisitPublicDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ minLength: 1, maxLength: 160 }) title!: string;
   @ApiProperty() description!: string;
-  @ApiProperty({ minimum: 1 }) durationMinutes!: number;
+  @ApiProperty({ type: 'integer', minimum: 1 }) durationMinutes!: number;
 }
 @ApiSchema({ name: 'VisitListResponse' })
 export class VisitListResponseDto { @ApiProperty({ type: [VisitPublicDto] }) items!: VisitPublicDto[]; }

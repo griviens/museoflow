@@ -11,7 +11,7 @@ export class UserProfileDto {
 export class AuthResponseDto {
   @ApiProperty({ description: 'JWT di accesso; nel browser rimane solo in memoria.' }) accessToken!: string;
   @ApiProperty({ enum: ['Bearer'] }) tokenType!: 'Bearer';
-  @ApiProperty({ example: 900 }) expiresIn!: number;
+  @ApiProperty({ type: 'integer', example: 900 }) expiresIn!: number;
   @ApiProperty({ type: UserProfileDto }) user!: UserProfileDto;
 }
 @ApiSchema({ name: 'ErrorResponse' })

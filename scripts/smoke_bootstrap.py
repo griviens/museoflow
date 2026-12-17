@@ -17,6 +17,7 @@ assert 'swagger-ui' in get('/api/v1/docs/')
 assert 'SwaggerUIBundle' in get('/api/v1/docs/swagger-ui-bundle.js')
 assert 'swagger-ui' in get('/api/v1/docs/swagger-ui.css')
 api = json.loads(get('/api/v1/docs/openapi.json'))
-assert list(api['paths']) == ['/health/ready', '/auth/register', '/auth/login', '/auth/refresh', '/auth/logout', '/auth/me']
+assert len(api['paths']) == 22
+assert len([op for path in api['paths'].values() for op in path.values() if 'operationId' in op]) == 25
 assert api['paths']['/health/ready']['get']['operationId'] == 'api022_healthcheck'
 print('OK: frontend, readiness PostgreSQL, Swagger UI/assets/JSON via unico origin.')

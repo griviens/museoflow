@@ -44,6 +44,7 @@ try {
   await operatorPage.getByRole('button', { name: 'Conferma ingresso gruppo' }).click();
   await operatorPage.getByText('Ingresso registrato.').waitFor({ timeout: 10000 }).catch(async () => { throw new Error(`Esito UI check-in: ${await operatorPage.locator('main').innerText()}`); });
   await operatorPage.screenshot({ path: join(evidence, 'UC-05_checkin-confirmed.png'), fullPage: true });
+  await call(`/admin/visits/${visit.id}`, 'PATCH', { status: 'ARCHIVED' }, admin.accessToken);
   if (errors.length) throw new Error(`Errori JavaScript browser: ${errors.join('; ')}`);
   console.log('OK: UI visitatore mostra QR; operatore risolve e conferma; screenshot salvati.');
 } finally { await browser.close(); }

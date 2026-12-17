@@ -8,7 +8,7 @@ export class BookingDetailDto {
   @ApiProperty({ format: 'uuid' }) slotId!: string;
   @ApiProperty({ format: 'date-time' }) startsAt!: Date;
   @ApiProperty({ format: 'date-time' }) endsAt!: Date;
-  @ApiProperty({ minimum: 1 }) participants!: number;
+  @ApiProperty({ type: 'integer', minimum: 1 }) participants!: number;
   @ApiProperty({ enum: ['CONFIRMED', 'CANCELLED', 'CHECKED_IN'] }) status!: string;
   @ApiProperty({ format: 'date-time' }) createdAt!: Date;
   @ApiProperty() qrAvailable!: boolean;
@@ -17,7 +17,7 @@ export class BookingDetailDto {
 @ApiSchema({ name: 'PagedBookings' })
 export class PagedBookingsDto {
   @ApiProperty({ type: [BookingDetailDto] }) items!: BookingDetailDto[];
-  @ApiProperty({ minimum: 1 }) page!: number;
-  @ApiProperty({ minimum: 1 }) pageSize!: number;
-  @ApiProperty({ minimum: 0 }) total!: number;
+  @ApiProperty({ type: 'integer', minimum: 1 }) page!: number;
+  @ApiProperty({ type: 'integer', minimum: 1 }) pageSize!: number;
+  @ApiProperty({ type: 'integer', minimum: 0 }) total!: number;
 }

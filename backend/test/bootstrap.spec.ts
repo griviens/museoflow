@@ -111,6 +111,68 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/me/bookings'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/BookingDetail');
     expect(body.paths['/me/bookings'].get.responses['200'].content['application/json'].schema.$ref).toBe('#/components/schemas/PagedBookings');
   });
+  it('mantiene le 25 operazioni Swagger conformi a path, parametri, body, risposte e sicurezza della baseline', async () => {
+    type JsonObject = Record<string, unknown>;
+    const live = (await request(app.getHttpServer()).get('/api/v1/docs/openapi.json').expect(200)).body as JsonObject;
+    const methods = new Set(['get', 'post', 'patch', 'put', 'delete']);
+    const asObject = (value: unknown): JsonObject => value && typeof value === 'object' ? value as JsonObject : {};
+    const normalizeSchema = (schemaValue: unknown): unknown => {
+      const schema = asObject(schemaValue);
+      if (typeof schema.$ref === 'string') return { $ref: schema.$ref };
+      if (Array.isArray(schema.oneOf)) return { oneOf: schema.oneOf.map(normalizeSchema) };
+      if (schema.type === 'array') return { type: 'array', items: normalizeSchema(schema.items) };
+      if (schema.type === 'object' && schema.properties && typeof schema.properties === 'object') return {
+        type: 'object', required: schema.required ?? [],
+        properties: Object.fromEntries(Object.entries(schema.properties as JsonObject).map(([key, value]) => [key, normalizeSchema(value)])),
+      };
+      return Object.fromEntries(['type', 'format', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'enum', 'nullable'].filter((key) => schema[key] !== undefined).map((key) => [key, schema[key]]));
+    };
+    const resolveResponse = (document: JsonObject, responseValue: unknown): JsonObject => {
+      const response = asObject(responseValue);
+      if (typeof response.$ref !== 'string') return response;
+      const components = asObject(document.components);
+      const responses = asObject(components.responses);
+      return asObject(responses[response.$ref.split('/').at(-1)!]);
+    };
+    const baselinePaths = asObject(baseline.paths);
+    const livePaths = asObject(live.paths);
+    expect(Object.keys(livePaths).sort()).toEqual(Object.keys(baselinePaths).sort());
+    let activeOperations = 0;
+    for (const [path, baselinePathValue] of Object.entries(baselinePaths)) {
+      const baselinePath = asObject(baselinePathValue);
+      const expectedMethods = Object.keys(baselinePath).filter((method) => methods.has(method)).sort();
+      const livePath = asObject(livePaths[path]);
+      expect(Object.keys(livePath).filter((method) => methods.has(method)).sort()).toEqual(expectedMethods);
+      for (const method of expectedMethods) {
+        const expected = asObject(baselinePath[method]); const actual = asObject(livePath[method]); activeOperations += 1;
+        expect(actual.operationId).toBe(expected.operationId);
+        const expectedResponses = asObject(expected.responses); const actualResponses = asObject(actual.responses);
+        expect(Object.keys(actualResponses).sort()).toEqual(Object.keys(expectedResponses).sort());
+        expect(actual.security ?? []).toEqual(expected.security ?? []);
+        const normalizeParams = (operation: JsonObject) => ((operation.parameters as JsonObject[] | undefined) ?? []).map((parameter) => ({
+          in: parameter.in, name: parameter.name, required: parameter.required,
+          schema: normalizeSchema(parameter.schema),
+        })).sort((a, b) => `${String(a.in)}:${String(a.name)}`.localeCompare(`${String(b.in)}:${String(b.name)}`));
+        expect(normalizeParams(actual)).toEqual(normalizeParams(expected));
+        const requestBody = (operation: JsonObject) => {
+          const body = asObject(operation.requestBody);
+          const content = asObject(body.content); const json = asObject(content['application/json']);
+          return body.content ? { required: body.required, schema: normalizeSchema(json.schema) } : null;
+        };
+        expect(requestBody(actual)).toEqual(requestBody(expected));
+        for (const status of Object.keys(expectedResponses)) {
+          const expectedResponse = resolveResponse(baseline, expectedResponses[status]);
+          const actualResponse = resolveResponse(live, actualResponses[status]);
+          const expectedHeaders = asObject(expectedResponse.headers); const actualHeaders = asObject(actualResponse.headers);
+          expect(Object.keys(actualHeaders).sort()).toEqual(Object.keys(expectedHeaders).sort());
+          const expectedContent = asObject(expectedResponse.content); const actualContent = asObject(actualResponse.content);
+          const expectedJson = asObject(expectedContent['application/json']); const actualJson = asObject(actualContent['application/json']);
+          expect(normalizeSchema(actualJson.schema)).toEqual(normalizeSchema(expectedJson.schema));
+        }
+      }
+    }
+    expect(activeOperations).toBe(25);
+  });
   it('rende Swagger UI raggiungibile', async () => {
     await request(app.getHttpServer()).get('/api/v1/docs/').expect(200).expect(/swagger-ui/);
   });

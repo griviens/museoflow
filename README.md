@@ -1,4 +1,4 @@
-# MuseoFlow — Incrementi 0–5
+# MuseoFlow — Prototipo incrementi 0–6
 
 Bootstrap Next.js/React, NestJS, PostgreSQL 17 e Prisma, con autenticazione e
 profili applicativi, catalogo pubblico, backoffice, prenotazioni personali,
@@ -33,6 +33,11 @@ python3 scripts/smoke_catalog.py http://localhost:3000
 python3 scripts/smoke_bookings.py http://localhost:3000
 python3 scripts/smoke_checkin.py http://localhost:3000
 python3 scripts/smoke_inc05.py http://localhost:3000
+npm run verify:contracts
+npm run verify:contracts:live
+npm run test:ui:inc04
+npm run test:ui:inc05
+npm run test:ui:inc06
 ```
 
 - Portale: <http://localhost:3000>
@@ -84,6 +89,7 @@ npm run lint
 npm run build
 npm test
 npm run verify:contracts
+npm run verify:contracts:live
 ```
 
 Il backend applica le migration all’avvio. Il comando `docker compose run` sopra
@@ -97,7 +103,9 @@ utenze di esempio se non configurate.
 
 `npm test` esegue Jest/Supertest contro NestJS con il database simulato. Copre
 TA-01, TA-03, TA-04, TA-15, TA-16, TA-18, riuso token, Origin, rate limit,
-TA-05 parziale, TA-06, TA-07, TA-08, TA-09, TA-02 e TA-17, Swagger e guard di ruolo.
+TA-01–TA-18, TA-19, Swagger e guard di ruolo. La matrice di consegna distingue
+test unitari/integration, smoke HTTP e flussi browser ed è in
+`docs/evidence/ta-execution-matrix.md`.
 `smoke_identity.py` percorre anche i flussi HTTP reali attraverso Compose e quindi
 usa PostgreSQL e il proxy Next, inclusa una rotazione refresh concorrente. `verify:contracts` controlla la baseline OpenAPI
 statica e la tracciabilità documentale; le API non implementate restano fuori
@@ -116,6 +124,11 @@ preferenza oraria, cancellazioni escluse dai KPI e accesso ADMIN.
 `npm run test:ui:inc05` verifica nel browser la ricerca suggerita, la libertà di
 scelta della fascia e la dashboard desktop/mobile. Le evidenze sono elencate in
 `docs/evidence/evidence-index.md`.
+
+`npm run verify:contracts` valida la baseline statica e la tracciabilità.
+`npm run verify:contracts:live` confronta versione YAML/JSON e Swagger live per
+tutte le 25 operazioni, inclusi parametri, request/response, codici HTTP e
+autenticazione. Il test richiede che Compose sia avviato.
 
 L’incremento 2 non richiede una nuova migration: `visit_types`, `visit_slots` e
 `bookings` erano già state create dalla migration Bootstrap con i campi necessari.
@@ -250,5 +263,7 @@ curl -i -X POST http://localhost:3000/api/v1/admin/check-ins \
 - `docs/implementation/CATALOG_REPORT.md`: regole catalogo, contratti, verifiche e limiti.
 - `docs/implementation/BOOKINGS_REPORT.md`: concorrenza, ownership, FSM, test e limiti.
 - `docs/implementation/CHECKIN_REPORT.md`: formato QR, consistenza, API e verifiche.
-- `docs/evidence/evidence-index.md`: evidenze screenshot UC-05/UC-07.
+- `docs/implementation/FINAL_DELIVERY_REPORT.md`: esiti collaudo, versioni, comandi e limiti residui.
+- `docs/evidence/evidence-index.md`: evidenze screenshot per gli use case verificati.
+- `docs/evidence/ta-execution-matrix.md`: matrice di esecuzione TA-01–TA-19.
 - `docs/specs/`, `docs/api/openapi.yaml`: baseline funzionale e contratto REST.

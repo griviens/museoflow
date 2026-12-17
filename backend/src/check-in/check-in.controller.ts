@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiExtraModels, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags, getSchemaPath } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiExtraModels, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../common/auth.decorators';
 import type { AuthenticatedUser } from '../common/auth.types';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
@@ -21,12 +21,12 @@ export class CheckInController {
   @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   search(@Query() query: AdminBookingQueryDto) { return this.service.search(query); }
   @Post('bookings/:id/cancel') @HttpCode(HttpStatus.OK) @ApiOperation({ operationId: 'api018_annullamento_operativo', summary: 'API-018 · Annullamento operativo' }) @ApiParam({ name: 'id', format: 'uuid' }) @ApiOkResponse({ type: BookingDetailDto })
-  @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto })
+  @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   cancel(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) { return this.service.cancel(id, user.id); }
   @Post('qr/resolve') @HttpCode(HttpStatus.OK) @ApiOperation({ operationId: 'api019_verifica_qr', summary: 'API-019 · Verifica QR' }) @ApiOkResponse({ type: QrResolutionDto })
-  @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto })
+  @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   resolve(@Body() dto: QrResolveDto) { return this.service.resolve(dto); }
-  @Post('check-ins') @ApiExtraModels(CheckInByQrDto, CheckInByIdDto) @ApiBody({ schema: { oneOf: [{ $ref: getSchemaPath(CheckInByQrDto) }, { $ref: getSchemaPath(CheckInByIdDto) }] } }) @ApiOperation({ operationId: 'api020_registra_ingresso', summary: 'API-020 · Registra ingresso' }) @ApiCreatedResponse({ type: CheckInResponseDto })
-  @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto })
+  @Post('check-ins') @ApiExtraModels(CheckInByQrDto, CheckInByIdDto) @ApiBody({ schema: { $ref: '#/components/schemas/CheckInRequest' } }) @ApiOperation({ operationId: 'api020_registra_ingresso', summary: 'API-020 · Registra ingresso' }) @ApiCreatedResponse({ type: CheckInResponseDto })
+  @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   checkIn(@Body() dto: CheckInDto, @CurrentUser() user: AuthenticatedUser) { return this.service.checkIn(dto, user.id); }
 }

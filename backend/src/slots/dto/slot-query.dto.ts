@@ -13,7 +13,7 @@ class CalendarDateConstraint implements ValidatorConstraintInterface {
 export class PublicSlotsQueryDto {
   @ApiProperty({ format: 'date', example: '2026-12-18' })
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) date!: string;
-  @ApiProperty({ minimum: 1, example: 2 })
+  @ApiProperty({ type: 'integer', minimum: 1, example: 2 })
   @Transform(({ value }) => Number(value)) @IsInt() @Min(1) participants!: number;
   @ApiPropertyOptional({ format: 'time', example: '10:00', pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$' })
   @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) preferredTime?: string;

@@ -5,12 +5,21 @@ export function setup(app: INestApplication) {
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
   const config = new DocumentBuilder().setTitle('MuseoFlow REST API').setVersion('1.4.0')
-    .setDescription('Contratto incrementale: API-001–004, API-007–016, API-022–024, API-026–027 sono implementate. API-025 e il check-in restano nell’INC-04; il ranking Smart Booking resta nell’INC-05.')
+    .setDescription('API MuseoFlow v1.4.0. Le 25 operazioni attive sono documentate secondo il contratto versionato; API-005 e API-006 sono ritirate.')
     .addServer('/api/v1')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearerAuth')
     .addCookieAuth('mf_refresh', { type: 'apiKey', in: 'cookie' }, 'refreshCookie')
     .build();
   const document = SwaggerModule.createDocument(app, config, { ignoreGlobalPrefix: true });
+  document.components ??= {};
+  document.components.schemas ??= {};
+  document.components.schemas.CheckInRequest = {
+    oneOf: [
+      { $ref: '#/components/schemas/CheckInByQr' },
+      { $ref: '#/components/schemas/CheckInById' },
+    ],
+    description: 'Fornire qrPayload per scansione o bookingId per verifica manuale.',
+  };
   for (const schema of Object.values(document.components?.schemas ?? {})) {
     if ('type' in schema && schema.type === 'object') schema.additionalProperties = false;
   }

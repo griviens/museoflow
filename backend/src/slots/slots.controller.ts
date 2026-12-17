@@ -17,7 +17,7 @@ export class SlotsController {
 
   @Get('public/visits/:id/slots')
   @ApiOperation({ operationId: 'api003_disponibilit_e_smart_booking', summary: 'API-003 Disponibilità per data e partecipanti', security: [] })
-  @ApiParam({ name: 'id', format: 'uuid' }) @ApiQuery({ name: 'date', required: true, format: 'date' }) @ApiQuery({ name: 'participants', required: true, type: Number, minimum: 1 }) @ApiQuery({ name: 'preferredTime', required: false, format: 'time', example: '10:00', description: 'Preferenza oraria locale del museo usata come tie-break.' })
+  @ApiParam({ name: 'id', format: 'uuid' }) @ApiQuery({ name: 'date', required: true, format: 'date' }) @ApiQuery({ name: 'participants', required: true, type: 'integer', minimum: 1 }) @ApiQuery({ name: 'preferredTime', required: false, format: 'time', example: '10:00', description: 'Preferenza oraria locale del museo usata come tie-break.' })
   @ApiOkResponse({ type: SlotAvailabilityDto, isArray: true }) @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   publicAvailability(@Param('id', new ParseUUIDPipe()) id: string, @Query() query: PublicSlotsQueryDto) { return this.slots.publicAvailability(id, query); }
 
