@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: MuseoFlow REST API
-  version: 1.4.0
+  version: 1.5.1
   description: >-
-    Contratto di progetto per MuseoFlow. API-005 e API-006 sono ritirate. Access JWT per le API riservate, refresh token
-    opaco in cookie HttpOnly per il rinnovo; identificatori delle operazioni stabili e risposte di errore condivise.
-    Swagger UI generata dai controller NestJS durante lo sviluppo.
+    Contratto di progetto per MuseoFlow. API-005 e API-006 sono ritirate. Access JWT per le API riservate,
+    refresh token opaco in cookie HttpOnly per il rinnovo; identificatori delle operazioni stabili e risposte
+    di errore condivise. Swagger UI generata dai controller NestJS durante lo sviluppo.
 servers:
   - url: /api/v1
     description: Same-origin reverse proxy Next.js → NestJS
@@ -23,7 +23,7 @@ paths:
         - Public
       operationId: api001_catalogo_pubblicato
       summary: API-001 · Catalogo pubblicato
-      description: Elenca visite pubblicate con durata e periodo di disponibilità.
+      description: Elenca visite pubblicate; non richiede autenticazione.
       security: []
       responses:
         '200':
@@ -38,8 +38,8 @@ paths:
                     title: Percorso delle Collezioni
                     description: Visita guidata alla collezione permanente.
                     durationMinutes: 60
-                    availabilityStartDate: '2026-12-18'
-                    availabilityEndDate: '2026-12-30'
+                    availableFrom: '2026-12-18T08:00:00Z'
+                    availableUntil: '2027-01-31T19:00:00Z'
         '400':
           description: Richiesta o parametri non validi
           content:
@@ -58,7 +58,7 @@ paths:
         - Public
       operationId: api002_dettaglio_visita
       summary: API-002 · Dettaglio visita
-      description: Restituisce dati e periodo di disponibilità della visita pubblicata.
+      description: Dettaglio di una visita pubblicata.
       security: []
       parameters:
         - in: path
@@ -80,8 +80,8 @@ paths:
                 title: Percorso delle Collezioni
                 description: Visita guidata alla collezione permanente.
                 durationMinutes: 60
-                availabilityStartDate: '2026-12-18'
-                availabilityEndDate: '2026-12-30'
+                availableFrom: '2026-12-18T08:00:00Z'
+                availableUntil: '2027-01-31T19:00:00Z'
         '404':
           description: Risorsa non trovata
           content:
@@ -99,10 +99,11 @@ paths:
       tags:
         - Public
       operationId: api003_disponibilit_e_smart_booking
-      summary: API-003 · Disponibilità e Smart Booking
+      summary: API-003 · Disponibilità visite
       description: >-
-        Filtra per data e partecipanti le fasce prenotabili comprese nel periodo di disponibilità della visita e ordina
-        deterministicamente le alternative.
+        Restituisce le fasce future della visita con disponibilità residua. Senza participants mostra le
+        opzioni prenotabili con almeno un posto; dopo l’indicazione del gruppo esclude le fasce insufficienti
+        e valorizza ranking e suggerimenti. date filtra facoltativamente per giorno.
       security: []
       parameters:
         - in: path
@@ -114,27 +115,20 @@ paths:
             example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
         - in: query
           name: date
-          required: true
+          required: false
           schema: &ref_0
             type: string
             format: date
             example: '2026-12-18'
+          description: Filtro facoltativo.
         - in: query
           name: participants
-          required: true
+          required: false
           schema:
             type: integer
             example: 2
             minimum: 1
-        - in: query
-          name: preferredTime
-          required: false
-          description: Preferenza di orario locale del museo usata solo come tie-break a parità di occupazione prevista.
-          schema:
-            type: string
-            format: time
-            pattern: ^(?:[01]\d|2[0-3]):[0-5]\d$
-            example: '10:00'
+          description: Numero partecipanti; se omesso non è calcolata la proposta di fasce.
       responses:
         '200':
           description: Operazione completata.
@@ -150,8 +144,8 @@ paths:
                   endsAt: '2026-12-18T10:00:00Z'
                   capacity: 30
                   remainingSeats: 14
-                  projectedOccupancy: 0.6
-                  isRecommended: true
+                  projectedOccupancy: null
+                  isRecommended: false
         '400':
           description: Richiesta o parametri non validi
           content:
@@ -180,7 +174,9 @@ paths:
         - Visitor
       operationId: api004_crea_prenotazione
       summary: API-004 · Crea prenotazione
-      description: Crea una prenotazione intestata al VISITOR identificato dal JWT; ownership derivata da sub, non dal body.
+      description: >-
+        Crea una prenotazione intestata al VISITOR identificato dal JWT; ownership derivata da sub, non dal
+        body.
       security:
         - bearerAuth: []
       requestBody:
@@ -262,6 +258,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
     get:
       tags:
         - Visitor
@@ -351,6 +349,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
   /auth/login:
     post:
       tags:
@@ -358,8 +358,8 @@ paths:
       operationId: api007_accesso
       summary: API-007 · Accesso
       description: >-
-        Verifica le credenziali e restituisce un access JWT nel body; imposta il refresh token opaco nel cookie
-        mf_refresh (HttpOnly).
+        Verifica le credenziali e restituisce un access JWT nel body; imposta il refresh token opaco nel
+        cookie mf_refresh (HttpOnly).
       security: []
       requestBody:
         required: true
@@ -389,8 +389,8 @@ paths:
           headers:
             Set-Cookie:
               description: >-
-                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in
-                HTTPS.
+                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e
+                Secure in HTTPS.
               schema:
                 type: string
         '400':
@@ -432,8 +432,8 @@ paths:
       operationId: api008_rinnovo_jwt
       summary: API-008 · Rinnovo access JWT
       description: >-
-        Valida il refresh token opaco contro la sessione registrata, ruota il token e restituisce un nuovo access JWT.
-        Verifica Origin sulle richieste cookie.
+        Valida il refresh token opaco contro la sessione registrata, ruota il token e restituisce un nuovo
+        access JWT. Verifica Origin sulle richieste cookie.
       security:
         - refreshCookie: []
       responses:
@@ -455,8 +455,8 @@ paths:
           headers:
             Set-Cookie:
               description: >-
-                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in
-                HTTPS.
+                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e
+                Secure in HTTPS.
               schema:
                 type: string
         '401':
@@ -487,7 +487,9 @@ paths:
         - Auth
       operationId: api009_logout
       summary: API-009 · Logout
-      description: Revoca la sessione associata al refresh token opaco, cancella il cookie mf_refresh e non restituisce body.
+      description: >-
+        Revoca la sessione associata al refresh token opaco, cancella il cookie mf_refresh e non restituisce
+        body.
       security:
         - refreshCookie: []
       responses:
@@ -496,8 +498,8 @@ paths:
           headers:
             Set-Cookie:
               description: >-
-                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e Secure in
-                HTTPS.
+                Imposta, ruota o elimina mf_refresh; attributi HttpOnly, SameSite=Lax, Path=/api/v1/auth e
+                Secure in HTTPS.
               schema:
                 type: string
         '401':
@@ -565,13 +567,19 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
+        - OPERATOR
+        - ADMIN
   /admin/visits:
     get:
       tags:
         - Admin
       operationId: api011_visite_backoffice
-      summary: API-011 · Visite backoffice
-      description: Include visite in bozza, pubblicate e archiviate con periodo di disponibilità.
+      summary: API-011 · Consultazione visite backoffice
+      description: >-
+        Elenca le visite, incluse bozze e archiviate, in consultazione per OPERATOR e ADMIN. Creazione,
+        modifica e archiviazione restano riservate a ADMIN.
       security:
         - bearerAuth: []
       responses:
@@ -589,8 +597,8 @@ paths:
                   description: Visita guidata alla collezione permanente.
                   durationMinutes: 60
                   status: PUBLISHED
-                  availabilityStartDate: '2026-12-18'
-                  availabilityEndDate: '2026-12-30'
+                  availableFrom: '2026-12-18T08:00:00Z'
+                  availableUntil: '2027-01-31T19:00:00Z'
         '401':
           description: Autenticazione assente o non valida
           content:
@@ -613,12 +621,15 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
     post:
       tags:
         - Admin
       operationId: api012_crea_visita
       summary: API-012 · Crea visita
-      description: Crea una visita DRAFT con periodo di disponibilità esplicito.
+      description: Crea una visita DRAFT.
       security:
         - bearerAuth: []
       requestBody:
@@ -631,8 +642,8 @@ paths:
               title: Percorso delle Collezioni
               description: Visita guidata alla collezione permanente.
               durationMinutes: 60
-              availabilityStartDate: '2026-12-18'
-              availabilityEndDate: '2027-01-18'
+              availableFrom: '2026-12-18T08:00:00Z'
+              availableUntil: '2027-01-31T19:00:00Z'
       responses:
         '201':
           description: Operazione completata.
@@ -646,8 +657,8 @@ paths:
                 description: Visita guidata alla collezione permanente.
                 durationMinutes: 60
                 status: PUBLISHED
-                availabilityStartDate: '2026-12-18'
-                availabilityEndDate: '2026-12-30'
+                availableFrom: '2026-12-18T08:00:00Z'
+                availableUntil: '2027-01-31T19:00:00Z'
         '400':
           description: Richiesta o parametri non validi
           content:
@@ -680,13 +691,15 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - ADMIN
   /admin/visits/{id}:
     patch:
       tags:
         - Admin
       operationId: api013_aggiorna_visita_e_stato
       summary: API-013 · Aggiorna visita e stato
-      description: Modifica i dati e il periodo della visita; il nuovo range deve includere le fasce future già configurate.
+      description: Modifica dati e/o effettua le transizioni previste della visita.
       security:
         - bearerAuth: []
       parameters:
@@ -703,9 +716,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UpdateVisitRequest'
-            example:
-              availabilityStartDate: '2026-12-18'
-              availabilityEndDate: '2027-01-18'
+            example: {}
       responses:
         '200':
           description: Operazione completata.
@@ -719,8 +730,8 @@ paths:
                 description: Visita guidata alla collezione permanente.
                 durationMinutes: 60
                 status: PUBLISHED
-                availabilityStartDate: '2026-12-18'
-                availabilityEndDate: '2026-12-30'
+                availableFrom: '2026-12-18T08:00:00Z'
+                availableUntil: '2027-01-31T19:00:00Z'
         '400':
           description: Richiesta o parametri non validi
           content:
@@ -773,31 +784,36 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - ADMIN
   /admin/slots:
     get:
       tags:
         - Admin
       operationId: api014_fasce_backoffice
-      summary: API-014 · Fasce backoffice
-      description: Elenca le fasce amministrative nell’intervallo specificato, facoltativamente filtrate per visita.
+      summary: API-014 · Consultazione fasce e occupazione
+      description: >-
+        Elenca le fasce della visita selezionata, con capienza e posti impegnati (reservedSeats), per OPERATOR
+        e ADMIN in sola consultazione. Posti residui e percentuale di occupazione sono derivati da capacity e
+        reservedSeats. La modifica delle fasce resta riservata a ADMIN.
       security:
         - bearerAuth: []
       parameters:
         - in: query
-          name: from
-          required: true
-          schema: *ref_0
-        - in: query
-          name: to
-          required: true
-          schema: *ref_0
-        - in: query
           name: visitTypeId
           required: false
-          description: Limita i risultati alle fasce della visita selezionata.
           schema:
             type: string
             format: uuid
+          description: Filtra le fasce della visita selezionata.
+        - in: query
+          name: from
+          required: false
+          schema: *ref_0
+        - in: query
+          name: to
+          required: false
+          schema: *ref_0
       responses:
         '200':
           description: Operazione completata.
@@ -847,12 +863,15 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
     post:
       tags:
         - Admin
       operationId: api015_crea_fascia
       summary: API-015 · Crea fascia
-      description: Crea una fascia nel periodo della visita; endsAt deriva dalla durata prevista.
+      description: Crea una fascia con endsAt derivato dalla durata della visita.
       security:
         - bearerAuth: []
       requestBody:
@@ -932,6 +951,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - ADMIN
   /admin/slots/{id}:
     patch:
       tags:
@@ -1023,13 +1044,15 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - ADMIN
   /admin/bookings:
     get:
       tags:
         - Operations
       operationId: api017_ricerca_prenotazioni
       summary: API-017 · Ricerca prenotazioni
-      description: Ricerca per codice di riferimento disponibile a OPERATOR e ADMIN per la verifica manuale degli ingressi.
+      description: Ricerca trasversale alle prenotazioni del museo per gli utenti interni.
       security:
         - bearerAuth: []
       parameters:
@@ -1126,13 +1149,16 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
   /admin/bookings/{id}/cancel:
     post:
       tags:
         - Operations
       operationId: api018_annullamento_operativo
       summary: API-018 · Annullamento operativo
-      description: Annulla una prenotazione confermata, conservandone lo storico. Operazione riservata al ruolo ADMIN.
+      description: Annulla una prenotazione confermata, conservandone lo storico. Disponibile a OPERATOR e ADMIN.
       security:
         - bearerAuth: []
       parameters:
@@ -1203,13 +1229,16 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
   /admin/qr/resolve:
     post:
       tags:
         - Operations
       operationId: api019_verifica_qr
       summary: API-019 · Verifica QR
-      description: Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in. Disponibile per OPERATOR e ADMIN.
+      description: Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in.
       security:
         - bearerAuth: []
       requestBody:
@@ -1288,13 +1317,16 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
   /admin/check-ins:
     post:
       tags:
         - Operations
       operationId: api020_registra_ingresso
       summary: API-020 · Registra ingresso
-      description: Registra una sola volta l’ingresso di gruppo con controllo transazionale. OPERATOR e ADMIN possono registrare l’ingresso tramite QR o selezionando manualmente una prenotazione confermata. L’annullamento operativo resta riservato ad ADMIN.
+      description: Registra una sola volta l’ingresso di gruppo con controllo transazionale.
       security:
         - bearerAuth: []
       requestBody:
@@ -1371,13 +1403,18 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - OPERATOR
+        - ADMIN
   /admin/dashboard:
     get:
       tags:
         - Admin
       operationId: api021_dashboard
       summary: API-021 · Dashboard
-      description: Calcola KPI di affluenza, distribuzione presenze e occupazione delle fasce per visita nell’intervallo selezionato (filtro per startsAt).
+      description: >-
+        Calcola KPI, distribuzione per visita, andamento giornaliero e occupazione delle fasce nel periodo
+        richiesto. Il filtro visita è facoltativo.
       security:
         - bearerAuth: []
       parameters:
@@ -1389,6 +1426,13 @@ paths:
           name: to
           required: true
           schema: *ref_0
+        - in: query
+          name: visitTypeId
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Visita a cui limitare la dashboard.
       responses:
         '200':
           description: Operazione completata.
@@ -1405,13 +1449,22 @@ paths:
                 attendanceRate: 0.703
                 slots:
                   - slotId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
-                    visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7002
-                    visitTitle: Percorso delle Collezioni
                     startsAt: '2026-12-18T09:00:00Z'
                     capacity: 30
                     reservedParticipants: 16
-                    checkedInParticipants: 12
                     occupancyRate: 0.5333
+                    visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                distributionByVisit:
+                  - visitTypeId: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
+                    visitTitle: Percorso delle Collezioni
+                    reservedParticipants: 74
+                dailyTrend:
+                  - date: '2026-12-18'
+                    reservedParticipants: 32
+                    checkedInParticipants: 24
+                  - date: '2026-12-19'
+                    reservedParticipants: 42
+                    checkedInParticipants: 28
         '400':
           description: Richiesta o parametri non validi
           content:
@@ -1444,6 +1497,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - ADMIN
   /health/ready:
     get:
       tags:
@@ -1538,6 +1593,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
   /me/bookings/{id}/qr:
     get:
       tags:
@@ -1609,6 +1666,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
   /me/bookings/{id}/cancel:
     post:
       tags:
@@ -1686,6 +1745,8 @@ paths:
                 requestId: req-12ca41
         '500':
           $ref: '#/components/responses/InternalError'
+      x-required-roles:
+        - VISITOR
   /auth/register:
     post:
       tags:
@@ -1760,8 +1821,8 @@ components:
       in: cookie
       name: mf_refresh
       description: >-
-        Refresh token opaco casuale, conservato in cookie HttpOnly; non è un JWT. Usato solo per refresh e logout sul
-        medesimo origin.
+        Refresh token opaco casuale, conservato in cookie HttpOnly; non è un JWT. Usato solo per refresh e
+        logout sul medesimo origin.
   schemas:
     UserProfile:
       type: object
@@ -1868,21 +1929,23 @@ components:
           type: integer
           example: 60
           minimum: 1
-        availabilityStartDate:
+        availableFrom:
           type: string
-          format: date
-          example: '2026-12-18'
-        availabilityEndDate:
+          format: date-time
+          description: Inizio del periodo di disponibilità della visita (incluso).
+          example: '2026-12-18T08:00:00Z'
+        availableUntil:
           type: string
-          format: date
-          example: '2026-12-30'
+          format: date-time
+          description: Fine del periodo di disponibilità della visita (esclusa).
+          example: '2027-01-31T19:00:00Z'
       required:
         - id
         - title
         - description
         - durationMinutes
-        - availabilityStartDate
-        - availabilityEndDate
+        - availableFrom
+        - availableUntil
     VisitListResponse:
       type: object
       additionalProperties: false
@@ -1920,22 +1983,24 @@ components:
             - DRAFT
             - PUBLISHED
             - ARCHIVED
-        availabilityStartDate:
+        availableFrom:
           type: string
-          format: date
-          example: '2026-12-18'
-        availabilityEndDate:
+          format: date-time
+          description: Inizio del periodo di disponibilità della visita (incluso).
+          example: '2026-12-18T08:00:00Z'
+        availableUntil:
           type: string
-          format: date
-          example: '2026-12-30'
+          format: date-time
+          description: Fine del periodo di disponibilità della visita (esclusa).
+          example: '2027-01-31T19:00:00Z'
       required:
         - id
         - title
         - description
         - durationMinutes
         - status
-        - availabilityStartDate
-        - availabilityEndDate
+        - availableFrom
+        - availableUntil
     SlotAvailability:
       type: object
       additionalProperties: false
@@ -1965,9 +2030,16 @@ components:
           example: 0.6
           minimum: 0
           maximum: 1
+          nullable: true
+          description: >-
+            Rapporto di occupazione previsto dopo una richiesta per participants; null quando il numero dei
+            partecipanti non è indicato.
         isRecommended:
           type: boolean
           example: true
+          description: >-
+            True soltanto quando il numero dei partecipanti è indicato e la fascia rientra tra quelle
+            suggerite.
       required:
         - id
         - startsAt
@@ -2142,20 +2214,22 @@ components:
           type: integer
           example: 60
           minimum: 1
-        availabilityStartDate:
+        availableFrom:
           type: string
-          format: date
-          example: '2026-12-18'
-        availabilityEndDate:
+          format: date-time
+          description: Inizio del periodo di disponibilità della visita (incluso).
+          example: '2026-12-18T08:00:00Z'
+        availableUntil:
           type: string
-          format: date
-          example: '2027-01-18'
+          format: date-time
+          description: Fine del periodo di disponibilità della visita (esclusa).
+          example: '2027-01-31T19:00:00Z'
       required:
         - title
         - description
         - durationMinutes
-        - availabilityStartDate
-        - availabilityEndDate
+        - availableFrom
+        - availableUntil
     UpdateVisitRequest:
       type: object
       additionalProperties: false
@@ -2179,15 +2253,19 @@ components:
             - DRAFT
             - PUBLISHED
             - ARCHIVED
-        availabilityStartDate:
+        availableFrom:
           type: string
-          format: date
-          example: '2026-12-18'
-        availabilityEndDate:
+          format: date-time
+          description: Inizio del periodo di disponibilità della visita (incluso).
+          example: '2026-12-18T08:00:00Z'
+        availableUntil:
           type: string
-          format: date
-          example: '2027-01-18'
-      description: Almeno un campo. Le transizioni di stato sono validate dal backend.
+          format: date-time
+          description: Fine del periodo di disponibilità della visita (esclusa).
+          example: '2027-01-31T19:00:00Z'
+      description: >-
+        Almeno un campo. Le transizioni e le modifiche del periodo che renderebbero incompatibili le fasce
+        esistenti sono rifiutate.
     CreateSlotRequest:
       type: object
       additionalProperties: false
@@ -2362,6 +2440,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SlotOccupancy'
+        distributionByVisit:
+          type: array
+          description: Valori utilizzabili per la ripartizione delle prenotazioni per visita.
+          items:
+            $ref: '#/components/schemas/VisitDistributionPoint'
+        dailyTrend:
+          type: array
+          description: Serie di partecipanti prenotati e ingressi per giornata.
+          items:
+            $ref: '#/components/schemas/DailyTrendPoint'
       required:
         - from
         - to
@@ -2370,6 +2458,8 @@ components:
         - checkedInParticipants
         - attendanceRate
         - slots
+        - distributionByVisit
+        - dailyTrend
     SlotOccupancy:
       type: object
       additionalProperties: false
@@ -2378,14 +2468,6 @@ components:
           type: string
           format: uuid
           example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7001
-        visitTypeId:
-          type: string
-          format: uuid
-          example: 9a2c2d61-bde2-45c9-bc8f-afc30e7f7002
-        visitTitle:
-          type: string
-          minLength: 1
-          example: Percorso delle Collezioni
         startsAt: *ref_1
         capacity:
           type: integer
@@ -2393,21 +2475,19 @@ components:
         reservedParticipants:
           type: integer
           example: 16
-        checkedInParticipants:
-          type: integer
-          example: 12
         occupancyRate:
           type: number
           example: 0.5333
+        visitTypeId:
+          type: string
+          format: uuid
       required:
         - slotId
-        - visitTypeId
-        - visitTitle
         - startsAt
         - capacity
         - reservedParticipants
-        - checkedInParticipants
         - occupancyRate
+        - visitTypeId
     HealthStatus:
       type: object
       additionalProperties: false
@@ -2442,6 +2522,39 @@ components:
         - code
         - message
         - requestId
+    VisitDistributionPoint:
+      type: object
+      additionalProperties: false
+      properties:
+        visitTypeId:
+          type: string
+          format: uuid
+        visitTitle:
+          type: string
+        reservedParticipants:
+          type: integer
+          minimum: 0
+      required:
+        - visitTypeId
+        - visitTitle
+        - reservedParticipants
+    DailyTrendPoint:
+      type: object
+      additionalProperties: false
+      properties:
+        date:
+          type: string
+          format: date
+        reservedParticipants:
+          type: integer
+          minimum: 0
+        checkedInParticipants:
+          type: integer
+          minimum: 0
+      required:
+        - date
+        - reservedParticipants
+        - checkedInParticipants
   responses:
     InternalError:
       description: Errore interno

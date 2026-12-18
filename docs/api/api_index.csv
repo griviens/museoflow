@@ -4,13 +4,13 @@ API-002;GET;/public/visits/{id};Dettaglio visita;PUBLIC;UC-01
 API-003;GET;/public/visits/{id}/slots;Disponibilità e Smart Booking;PUBLIC;UC-01
 API-004;POST;/me/bookings;Crea prenotazione;VISITOR;UC-02
 API-007;POST;/auth/login;Accesso;PUBLIC;UC-08
-API-008;POST;/auth/refresh;Rinnovo JWT;REFRESH_COOKIE;UC-08
+API-008;POST;/auth/refresh;Rinnovo access JWT;REFRESH_COOKIE;UC-08
 API-009;POST;/auth/logout;Logout;REFRESH_COOKIE;UC-08
 API-010;GET;/auth/me;Profilo autenticato;JWT:ALL;UC-08
-API-011;GET;/admin/visits;Visite backoffice;ADMIN;UC-04
+API-011;GET;/admin/visits;Consultazione visite backoffice;OPERATOR,ADMIN;UC-04,UC-05
 API-012;POST;/admin/visits;Crea visita;ADMIN;UC-04
 API-013;PATCH;/admin/visits/{id};Aggiorna visita e stato;ADMIN;UC-04
-API-014;GET;/admin/slots;Fasce backoffice;ADMIN;UC-04
+API-014;GET;/admin/slots;Consultazione fasce e occupazione;OPERATOR,ADMIN;UC-04,UC-05
 API-015;POST;/admin/slots;Crea fascia;ADMIN;UC-04
 API-016;PATCH;/admin/slots/{id};Aggiorna fascia;ADMIN;UC-04
 API-017;GET;/admin/bookings;Ricerca prenotazioni;OPERATOR,ADMIN;UC-05

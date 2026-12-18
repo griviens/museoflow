@@ -5,8 +5,8 @@ export class VisitPublicDto {
   @ApiProperty({ minLength: 1, maxLength: 160 }) title!: string;
   @ApiProperty() description!: string;
   @ApiProperty({ type: 'integer', minimum: 1 }) durationMinutes!: number;
-  @ApiProperty({ format: 'date' }) availabilityStartDate!: string;
-  @ApiProperty({ format: 'date' }) availabilityEndDate!: string;
+  @ApiProperty({ format: 'date-time' }) availableFrom!: string;
+  @ApiProperty({ format: 'date-time' }) availableUntil!: string;
 }
 @ApiSchema({ name: 'VisitListResponse' })
 export class VisitListResponseDto { @ApiProperty({ type: [VisitPublicDto] }) items!: VisitPublicDto[]; }

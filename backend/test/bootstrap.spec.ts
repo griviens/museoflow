@@ -17,7 +17,7 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
   beforeEach(async () => {
     query.mockReset().mockResolvedValue([{ '?column?': 1 }]);
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService).useValue({ $queryRaw: query, booking: { count: jest.fn().mockResolvedValue(0), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) }, visitSlot: { findMany: jest.fn().mockResolvedValue([]) }, $transaction: jest.fn(async (callback: (tx: unknown) => unknown) => callback({ booking: { findUnique: jest.fn().mockResolvedValue(null) } })) }).compile();
+      .overrideProvider(PrismaService).useValue({ $queryRaw: query, booking: { count: jest.fn().mockResolvedValue(0), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) }, visitSlot: { findMany: jest.fn().mockResolvedValue([]) }, visitType: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) }, $transaction: jest.fn(async (callback: (tx: unknown) => unknown) => callback({ booking: { findUnique: jest.fn().mockResolvedValue(null) } })) }).compile();
     app = module.createNestApplication();
     process.env.APP_ENV = 'local';
     process.env.SWAGGER_ENABLED = 'true';
@@ -53,6 +53,8 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths).toHaveProperty('/me/bookings/{id}');
     expect(body.paths).toHaveProperty('/me/bookings/{id}/cancel');
     expect(body.servers).toEqual([{ url: '/api/v1' }]);
+    expect(body.openapi).toBe('3.0.3');
+    expect(body.info.version).toBe('1.5.1');
     const operation = body.paths['/health/ready'].get;
     const expected = baseline.paths['/health/ready'].get;
     expect(operation.operationId).toBe(expected.operationId);
@@ -106,9 +108,12 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/admin/slots'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateSlotRequest');
     expect(body.paths['/admin/slots'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/SlotAdmin');
     expect(body.paths['/public/visits'].get.security).toEqual([]);
-    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants','preferredTime']);
-    expect(body.paths['/public/visits/{id}/slots'].get.parameters.find((item: { name: string }) => item.name === 'preferredTime')).toMatchObject({ required: false, schema: { format: 'time' } });
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants']);
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.filter((item: { name: string }) => item.name !== 'id').every((item: { required: boolean }) => item.required === false)).toBe(true);
     expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to','visitTypeId']);
+    expect(body.paths['/admin/slots'].get.parameters.every((item: { required: boolean }) => item.required === false)).toBe(true);
+    expect(body.paths['/admin/visits'].get['x-required-roles']).toEqual(['OPERATOR', 'ADMIN']);
+    expect(body.paths['/admin/bookings/{id}/cancel'].post['x-required-roles']).toEqual(['OPERATOR', 'ADMIN']);
     expect(body.components.schemas.VisitAdmin.properties.title).toMatchObject({ minLength: 1, maxLength: 160 });
     expect(body.paths['/me/bookings'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateBookingRequest');
     expect(body.paths['/me/bookings'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/BookingDetail');
@@ -199,12 +204,13 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     await request(app.getHttpServer()).post('/api/v1/admin/check-ins').send({ method: 'MANUAL', bookingId: '00000000-0000-4000-8000-000000000001' }).expect(401);
     await request(app.getHttpServer()).get('/api/v1/me/bookings/00000000-0000-4000-8000-000000000001/qr').expect(401);
   });
-  it('consente all’operatore il check-in QR o manuale e la ricerca, senza annullamento', async () => {
+  it('consente all’operatore la consultazione, il check-in QR/manuale e l’annullamento operativo', async () => {
     const token = await app.get(JwtService).signAsync({ role: 'OPERATOR' }, { subject: 'operator-test' });
     const auth = { Authorization: `Bearer ${token}` };
     await request(app.getHttpServer()).get('/api/v1/admin/bookings').set(auth).expect(200);
     await request(app.getHttpServer()).get('/api/v1/admin/slots?from=2026-12-18&to=2026-12-18').set(auth).expect(200);
-    await request(app.getHttpServer()).post('/api/v1/admin/bookings/00000000-0000-4000-8000-000000000001/cancel').set(auth).expect(403);
+    await request(app.getHttpServer()).get('/api/v1/admin/visits').set(auth).expect(200);
+    await request(app.getHttpServer()).post('/api/v1/admin/bookings/00000000-0000-4000-8000-000000000001/cancel').set(auth).expect(404);
     await request(app.getHttpServer()).post('/api/v1/admin/check-ins').set(auth).send({ method: 'MANUAL', bookingId: '00000000-0000-4000-8000-000000000001' }).expect(404);
     await request(app.getHttpServer()).post('/api/v1/admin/qr/resolve').set(auth).send({ qrPayload: 'invalid' }).expect(400);
     await request(app.getHttpServer()).post('/api/v1/admin/check-ins').set(auth).send({ method: 'QR', qrPayload: 'invalid' }).expect(400);

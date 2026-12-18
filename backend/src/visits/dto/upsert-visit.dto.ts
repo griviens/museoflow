@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { IsInt, IsString, Matches, Min, MinLength, MaxLength } from 'class-validator';
+import { IsDateString, IsInt, IsString, Min, MinLength, MaxLength } from 'class-validator';
 
 @ApiSchema({ name: 'UpsertVisitRequest' })
 export class UpsertVisitDto {
@@ -9,8 +9,8 @@ export class UpsertVisitDto {
   @IsString() description!: string;
   @ApiProperty({ type: 'integer', minimum: 1, example: 60 })
   @IsInt() @Min(1) durationMinutes!: number;
-  @ApiProperty({ format: 'date', example: '2026-12-18' })
-  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) availabilityStartDate!: string;
-  @ApiProperty({ format: 'date', example: '2027-01-18' })
-  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) availabilityEndDate!: string;
+  @ApiProperty({ format: 'date-time', example: '2026-12-18T08:00:00Z' })
+  @IsDateString() availableFrom!: string;
+  @ApiProperty({ format: 'date-time', example: '2027-01-31T19:00:00Z' })
+  @IsDateString() availableUntil!: string;
 }

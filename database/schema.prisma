@@ -44,8 +44,8 @@ model VisitType {
   title           String      @db.VarChar(160)
   description     String      @default("")
   durationMinutes Int         @map("duration_minutes")
-  availabilityStartDate DateTime @map("availability_start_date") @db.Date
-  availabilityEndDate DateTime   @map("availability_end_date") @db.Date
+  availabilityStartDate DateTime @map("availability_start_date") @db.Timestamptz(3)
+  availabilityEndDate DateTime   @map("availability_end_date") @db.Timestamptz(3)
   status          String      @default("DRAFT") @db.VarChar(12)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)

@@ -24,8 +24,8 @@ export class VisitsController {
   @ApiParam({ name: 'id', format: 'uuid' }) @ApiOkResponse({ type: VisitPublicDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   publicDetail(@Param('id', new ParseUUIDPipe()) id: string) { return this.visits.getPublic(id); }
 
-  @Get('admin/visits') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('ADMIN') @ApiBearerAuth('bearerAuth')
-  @ApiOperation({ operationId: 'api011_visite_backoffice', summary: 'API-011 Elenco visite backoffice' })
+  @Get('admin/visits') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('ADMIN', 'OPERATOR') @ApiBearerAuth('bearerAuth')
+  @ApiOperation({ operationId: 'api011_visite_backoffice', summary: 'API-011 Consultazione visite backoffice', description: 'Elenca tutte le visite per OPERATOR e ADMIN in sola consultazione; le modifiche sono riservate ad ADMIN.' })
   @ApiOkResponse({ type: VisitAdminDto, isArray: true }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   adminList() { return this.visits.listAdmin(); }
 

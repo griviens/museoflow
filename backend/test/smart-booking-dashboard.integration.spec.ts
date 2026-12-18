@@ -56,13 +56,19 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
     expect(visitSlot.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ status: 'OPEN', startsAt: expect.objectContaining({ gt: expect.any(Date) }) }), select: expect.objectContaining({ bookings: { where: { status: { in: ['CONFIRMED', 'CHECKED_IN'] } }, select: { participants: true } } }) }));
   });
 
-  it('TA-02: applica il tie-break preferredTime, poi l’orario di inizio se manca', async () => {
+  it('TA-02: ordina deterministicamente per occupazione, orario e identificativo', async () => {
     const url = `/api/v1/public/visits/${visitId}/slots?date=${testDate}&participants=2`;
-    const preferred = await request(app.getHttpServer()).get(`${url}&preferredTime=12%3A45`).expect(200);
-    expect(preferred.body.slice(0, 2).map((item: { id: string }) => item.id)).toEqual([bId, aId]);
-    const without = await request(app.getHttpServer()).get(url).expect(200);
-    expect(without.body.slice(0, 2).map((item: { id: string }) => item.id)).toEqual([aId, bId]);
-    await request(app.getHttpServer()).get(`${url}&preferredTime=25%3A70`).expect(400);
+    const first = await request(app.getHttpServer()).get(url).expect(200);
+    const second = await request(app.getHttpServer()).get(url).expect(200);
+    expect(first.body.map((item: { id: string }) => item.id)).toEqual([aId, bId, cId]);
+    expect(second.body.map((item: { id: string }) => item.id)).toEqual(first.body.map((item: { id: string }) => item.id));
+    await request(app.getHttpServer()).get(`${url}&preferredTime=12%3A45`).expect(400);
+  });
+
+  it('TA-02: mostra disponibilità senza filtri prima della selezione del gruppo', async () => {
+    const response = await request(app.getHttpServer()).get(`/api/v1/public/visits/${visitId}/slots`).expect(200);
+    expect(response.body.map((item: { id: string }) => item.id)).toEqual([aId, bId, cId, dId]);
+    expect(response.body.every((item: { isRecommended: boolean; projectedOccupancy: number | null }) => !item.isRecommended && item.projectedOccupancy === null)).toBe(true);
   });
 
   it('richiede una visita pubblicata e rifà il calcolo quando cambia la capienza disponibile', async () => {
@@ -93,9 +99,11 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
       { id: bId, visitTypeId: visitId, visitTitle, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, bookings: [{ status: 'CANCELLED', participants: 4 }] },
     ]);
     expect(data).toMatchObject({ validBookings: 2, reservedParticipants: 5, checkedInParticipants: 3, attendanceRate: 0.6 });
+    expect(data.distributionByVisit).toEqual([{ visitTypeId: visitId, visitTitle, reservedParticipants: 5 }]);
+    expect(data.dailyTrend).toEqual([{ date: '2030-07-12', reservedParticipants: 5, checkedInParticipants: 3 }]);
     expect(data.slots).toEqual([
-      { slotId: aId, visitTypeId: visitId, visitTitle, startsAt, capacity: 10, reservedParticipants: 5, checkedInParticipants: 3, occupancyRate: 0.5 },
-      { slotId: bId, visitTypeId: visitId, visitTitle, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, reservedParticipants: 0, checkedInParticipants: 0, occupancyRate: 0 },
+      { slotId: aId, visitTypeId: visitId, startsAt, capacity: 10, reservedParticipants: 5, occupancyRate: 0.5 },
+      { slotId: bId, visitTypeId: visitId, startsAt: new Date(startsAt.getTime() + 3_600_000), capacity: 10, reservedParticipants: 0, occupancyRate: 0 },
     ]);
     expect(aggregateDashboard(testDate, testDate, []).attendanceRate).toBeNull();
   });
@@ -107,15 +115,24 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
     await request(app.getHttpServer()).get('/api/v1/admin/dashboard').set('Authorization', await bearer('ADMIN')).query({ from: testDate, to: testDate }).expect(200);
     expect(visitSlot.findMany).toHaveBeenCalledWith(expect.objectContaining({ orderBy: [{ startsAt: 'asc' }, { id: 'asc' }], select: expect.objectContaining({ visitTypeId: true, visitType: { select: { title: true } }, bookings: { where: { status: { in: ['CONFIRMED', 'CHECKED_IN'] } }, select: { status: true, participants: true } } }) }));
   });
+
+  it('TA-17: applica il filtro facoltativo per visita della dashboard', async () => {
+    visitSlot.findMany.mockResolvedValue([slot(aId, 9, 10, [])]);
+    const response = await request(app.getHttpServer()).get('/api/v1/admin/dashboard')
+      .set('Authorization', await bearer('ADMIN')).query({ from: testDate, to: testDate, visitTypeId: visitId }).expect(200);
+    expect(response.body.slots).toHaveLength(1);
+    expect(response.body.distributionByVisit).toHaveLength(1);
+    expect(visitSlot.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ visitTypeId: visitId }) }));
+  });
 });
 
 describe('SmartBookingService ranking unitario', () => {
   const service = new SmartBookingService({} as PrismaService);
   const candidate = (id: string, startsAt: string, occupancy: number) => ({ id, startsAt: new Date(startsAt), endsAt: new Date(startsAt), capacity: 10, remainingSeats: 8, projectedOccupancy: occupancy });
-  it('ordina per occupazione prima del tie-break orario e marca una sola proposta', () => {
-    const result = service.rank([candidate(bId, '2030-07-12T10:00:00Z', 0.4), candidate(aId, '2030-07-12T08:00:00Z', 0.4), candidate(cId, '2030-07-12T07:00:00Z', 0.8)], '12:45');
-    expect(result.map((item) => item.id)).toEqual([bId, aId, cId]);
-    expect(result.filter((item) => item.isRecommended).map((item) => item.id)).toEqual([bId]);
+  it('ordina per occupazione, poi orario e marca una sola proposta', () => {
+    const result = service.rank([candidate(bId, '2030-07-12T10:00:00Z', 0.4), candidate(aId, '2030-07-12T08:00:00Z', 0.4), candidate(cId, '2030-07-12T07:00:00Z', 0.8)]);
+    expect(result.map((item) => item.id)).toEqual([aId, bId, cId]);
+    expect(result.filter((item) => item.isRecommended).map((item) => item.id)).toEqual([aId]);
   });
   it('usa id come spareggio finale quando occupazione e orario coincidono', () => {
     const sameStart = '2030-07-12T10:00:00Z';

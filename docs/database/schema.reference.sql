@@ -1,4 +1,4 @@
--- MuseoFlow · Schema logico PostgreSQL · progettazione tecnica v1.8
+-- MuseoFlow · Schema logico PostgreSQL · progettazione tecnica v2.0
 -- In implementazione il DDL sarà versionato con migration Prisma.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -27,18 +27,26 @@ CREATE TABLE auth_sessions (
 CREATE INDEX auth_sessions_user_idx ON auth_sessions(user_id);
 CREATE INDEX auth_sessions_valid_idx ON auth_sessions(user_id,expires_at) WHERE revoked_at IS NULL;
 
+CREATE TABLE refresh_token_history (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  session_id uuid NOT NULL REFERENCES auth_sessions(id) ON DELETE CASCADE,
+  token_hash char(64) NOT NULL UNIQUE,
+  rotated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX refresh_token_history_session_idx ON refresh_token_history(session_id);
+
 CREATE TABLE visit_types (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title varchar(160) NOT NULL,
   description text NOT NULL DEFAULT '',
   duration_minutes integer NOT NULL CHECK (duration_minutes > 0),
-  availability_start_date date NOT NULL,
-  availability_end_date date NOT NULL,
+  availability_start_date timestamptz NOT NULL,
+  availability_end_date timestamptz NOT NULL,
   status varchar(12) NOT NULL DEFAULT 'DRAFT'
     CHECK (status IN ('DRAFT','PUBLISHED','ARCHIVED')),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT visit_type_availability_range CHECK (availability_end_date >= availability_start_date)
+  CONSTRAINT visit_type_availability_range CHECK (availability_end_date > availability_start_date)
 );
 
 CREATE TABLE visit_slots (

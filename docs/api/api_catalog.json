@@ -19,7 +19,9 @@
                   "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
                   "title": "Percorso delle Collezioni",
                   "description": "Visita guidata alla collezione permanente.",
-                  "durationMinutes": 60
+                  "durationMinutes": 60,
+                  "availableFrom": "2026-12-18T08:00:00Z",
+                  "availableUntil": "2027-01-31T19:00:00Z"
                 }
               ]
             }
@@ -66,7 +68,9 @@
               "id": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
               "title": "Percorso delle Collezioni",
               "description": "Visita guidata alla collezione permanente.",
-              "durationMinutes": 60
+              "durationMinutes": 60,
+              "availableFrom": "2026-12-18T08:00:00Z",
+              "availableUntil": "2027-01-31T19:00:00Z"
             }
           }
         }
@@ -108,7 +112,7 @@
     "id": "API-003",
     "method": "GET",
     "path": "/public/visits/{id}/slots",
-    "note": "La disponibilità e il ranking sono calcolati per la data e i partecipanti indicati.",
+    "note": "Restituisce le fasce future della visita con disponibilità residua. Senza participants mostra le opzioni prenotabili con almeno un posto; dopo l’indicazione del gruppo esclude le fasce insufficienti e valorizza ranking e suggerimenti. date filtra facoltativamente per giorno.",
     "request": null,
     "responses": {
       "200": {
@@ -128,8 +132,8 @@
                 "endsAt": "2026-12-18T10:00:00Z",
                 "capacity": 30,
                 "remainingSeats": 14,
-                "projectedOccupancy": 0.6,
-                "isRecommended": true
+                "projectedOccupancy": null,
+                "isRecommended": false
               }
             ]
           }
@@ -184,22 +188,24 @@
       {
         "in": "query",
         "name": "date",
-        "required": true,
+        "required": false,
         "schema": {
           "type": "string",
           "format": "date",
           "example": "2026-12-18"
-        }
+        },
+        "description": "Filtro facoltativo."
       },
       {
         "in": "query",
         "name": "participants",
-        "required": true,
+        "required": false,
         "schema": {
           "type": "integer",
           "example": 2,
           "minimum": 1
-        }
+        },
+        "description": "Numero partecipanti; se omesso non è calcolata la proposta di fasce."
       }
     ]
   },
@@ -636,7 +642,7 @@
     "id": "API-011",
     "method": "GET",
     "path": "/admin/visits",
-    "note": "Include visite in bozza, pubblicate e archiviate.",
+    "note": "Elenca le visite, incluse bozze e archiviate, in consultazione per OPERATOR e ADMIN. Creazione, modifica e archiviazione restano riservate a ADMIN.",
     "request": null,
     "responses": {
       "200": {
@@ -655,7 +661,9 @@
                 "title": "Percorso delle Collezioni",
                 "description": "Visita guidata alla collezione permanente.",
                 "durationMinutes": 60,
-                "status": "PUBLISHED"
+                "status": "PUBLISHED",
+                "availableFrom": "2026-12-18T08:00:00Z",
+                "availableUntil": "2027-01-31T19:00:00Z"
               }
             ]
           }
@@ -717,7 +725,9 @@
           "example": {
             "title": "Percorso delle Collezioni",
             "description": "Visita guidata alla collezione permanente.",
-            "durationMinutes": 60
+            "durationMinutes": 60,
+            "availableFrom": "2026-12-18T08:00:00Z",
+            "availableUntil": "2027-01-31T19:00:00Z"
           }
         }
       }
@@ -735,7 +745,9 @@
               "title": "Percorso delle Collezioni",
               "description": "Visita guidata alla collezione permanente.",
               "durationMinutes": 60,
-              "status": "PUBLISHED"
+              "status": "PUBLISHED",
+              "availableFrom": "2026-12-18T08:00:00Z",
+              "availableUntil": "2027-01-31T19:00:00Z"
             }
           }
         }
@@ -825,7 +837,9 @@
               "title": "Percorso delle Collezioni",
               "description": "Visita guidata alla collezione permanente.",
               "durationMinutes": 60,
-              "status": "PUBLISHED"
+              "status": "PUBLISHED",
+              "availableFrom": "2026-12-18T08:00:00Z",
+              "availableUntil": "2027-01-31T19:00:00Z"
             }
           }
         }
@@ -931,7 +945,7 @@
     "id": "API-014",
     "method": "GET",
     "path": "/admin/slots",
-    "note": "Elenca le fasce amministrative nell’intervallo specificato.",
+    "note": "Elenca le fasce della visita selezionata, con capienza e posti impegnati (reservedSeats), per OPERATOR e ADMIN in sola consultazione. Posti residui e percentuale di occupazione sono derivati da capacity e reservedSeats. La modifica delle fasce resta riservata a ADMIN.",
     "request": null,
     "responses": {
       "200": {
@@ -1015,8 +1029,18 @@
     "params": [
       {
         "in": "query",
+        "name": "visitTypeId",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Filtra le fasce della visita selezionata."
+      },
+      {
+        "in": "query",
         "name": "from",
-        "required": true,
+        "required": false,
         "schema": {
           "type": "string",
           "format": "date",
@@ -1026,7 +1050,7 @@
       {
         "in": "query",
         "name": "to",
-        "required": true,
+        "required": false,
         "schema": {
           "type": "string",
           "format": "date",
@@ -1814,7 +1838,7 @@
     "id": "API-021",
     "method": "GET",
     "path": "/admin/dashboard",
-    "note": "Calcola i KPI delle visite comprese nell’intervallo (filtro per startsAt).",
+    "note": "Calcola KPI, distribuzione per visita, andamento giornaliero e occupazione delle fasce nel periodo richiesto. Il filtro visita è facoltativo.",
     "request": null,
     "responses": {
       "200": {
@@ -1837,7 +1861,27 @@
                   "startsAt": "2026-12-18T09:00:00Z",
                   "capacity": 30,
                   "reservedParticipants": 16,
-                  "occupancyRate": 0.5333
+                  "occupancyRate": 0.5333,
+                  "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001"
+                }
+              ],
+              "distributionByVisit": [
+                {
+                  "visitTypeId": "9a2c2d61-bde2-45c9-bc8f-afc30e7f7001",
+                  "visitTitle": "Percorso delle Collezioni",
+                  "reservedParticipants": 74
+                }
+              ],
+              "dailyTrend": [
+                {
+                  "date": "2026-12-18",
+                  "reservedParticipants": 32,
+                  "checkedInParticipants": 24
+                },
+                {
+                  "date": "2026-12-19",
+                  "reservedParticipants": 42,
+                  "checkedInParticipants": 28
                 }
               ]
             }
@@ -1918,6 +1962,16 @@
           "format": "date",
           "example": "2026-12-18"
         }
+      },
+      {
+        "in": "query",
+        "name": "visitTypeId",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Visita a cui limitare la dashboard."
       }
     ]
   },

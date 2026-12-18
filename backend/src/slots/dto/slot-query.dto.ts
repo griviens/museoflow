@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsUUID, Matches, Min, Validate } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { isValidCalendarDate } from '../time.util';
@@ -11,19 +11,17 @@ class CalendarDateConstraint implements ValidatorConstraintInterface {
 }
 
 export class PublicSlotsQueryDto {
-  @ApiProperty({ format: 'date', example: '2026-12-18' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) date!: string;
-  @ApiProperty({ type: 'integer', minimum: 1, example: 2 })
-  @Transform(({ value }) => Number(value)) @IsInt() @Min(1) participants!: number;
-  @ApiPropertyOptional({ format: 'time', example: '10:00', pattern: '^(?:[01]\\d|2[0-3]):[0-5]\\d$' })
-  @IsOptional() @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/) preferredTime?: string;
+  @ApiPropertyOptional({ format: 'date', example: '2026-12-18', description: 'Filtro facoltativo per giorno.' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) date?: string;
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, example: 2, description: 'Numero partecipanti; se omesso sono mostrate le fasce con almeno un posto.' })
+  @IsOptional() @Transform(({ value }) => Number(value)) @IsInt() @Min(1) participants?: number;
 }
 
 export class AdminSlotsQueryDto {
-  @ApiProperty({ format: 'date', example: '2026-12-18' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) from!: string;
-  @ApiProperty({ format: 'date', example: '2026-12-18' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) to!: string;
+  @ApiPropertyOptional({ format: 'date', example: '2026-12-18' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) from?: string;
+  @ApiPropertyOptional({ format: 'date', example: '2026-12-18' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @Validate(CalendarDateConstraint) to?: string;
   @ApiPropertyOptional({ format: 'uuid', description: 'Limita i risultati alle fasce della visita selezionata.' })
   @IsOptional() @IsUUID() visitTypeId?: string;
 }

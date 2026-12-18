@@ -10,5 +10,5 @@ export class SlotAdminDto {
 export class SlotAvailabilityDto {
   @ApiProperty({ format: 'uuid' }) id!: string; @ApiProperty({ format: 'date-time' }) startsAt!: Date; @ApiProperty({ format: 'date-time' }) endsAt!: Date;
   @ApiProperty({ type: 'integer', minimum: 1 }) capacity!: number; @ApiProperty({ type: 'integer', minimum: 0 }) remainingSeats!: number;
-  @ApiProperty({ minimum: 0, maximum: 1 }) projectedOccupancy!: number; @ApiProperty() isRecommended!: boolean;
+  @ApiProperty({ type: 'number', minimum: 0, maximum: 1, nullable: true, description: 'Null quando participants non è indicato.' }) projectedOccupancy!: number | null; @ApiProperty({ description: 'True solo per la fascia suggerita quando è indicato il gruppo.' }) isRecommended!: boolean;
 }

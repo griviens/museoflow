@@ -24,7 +24,16 @@ for id_, method, path in index:
     matching = [o for o,(p,m) in operations.items() if p == path and m == method]
     assert len(matching) == 1, f'Path/metodo non corrispondente: {id_} {method} {path}'
     assert matching[0].lower().startswith('api'+id_.split('-')[1]), f'ID incongruente: {id_} / {matching[0]}'
-assert api['info']['version'] == '1.4.0', 'Versione API inattesa'
+by_id = {operation.get('summary', '').split(' · ')[0]: operation for path in api['paths'].values() for operation in path.values() if isinstance(operation, dict) and operation.get('operationId')}
+for api_id, expected_roles in {
+    'API-011': ['OPERATOR', 'ADMIN'], 'API-012': ['ADMIN'], 'API-013': ['ADMIN'],
+    'API-014': ['OPERATOR', 'ADMIN'], 'API-015': ['ADMIN'], 'API-016': ['ADMIN'],
+    'API-017': ['OPERATOR', 'ADMIN'], 'API-018': ['OPERATOR', 'ADMIN'],
+    'API-019': ['OPERATOR', 'ADMIN'], 'API-020': ['OPERATOR', 'ADMIN'], 'API-021': ['ADMIN'],
+}.items():
+    assert by_id.get(api_id, {}).get('x-required-roles') == expected_roles, f'Ruoli OpenAPI incongruenti: {api_id}'
+assert api['openapi'] == '3.0.3', 'Versione OpenAPI inattesa'
+assert api['info']['version'] == '1.5.1', 'Versione API inattesa'
 known = set(api.get('components', {}).get('schemas', {}))
 def walk(obj):
     if isinstance(obj, dict):

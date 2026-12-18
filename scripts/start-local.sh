@@ -31,6 +31,7 @@ set_if_empty() {
 }
 
 random_secret() { openssl rand -hex 24; }
+random_password() { printf 'MF-%s!' "$(openssl rand -hex 12)"; }
 
 set_if_empty POSTGRES_USER museoflow
 set_if_empty POSTGRES_PASSWORD "$(random_secret)"
@@ -46,13 +47,13 @@ set_if_empty JWT_ISSUER museoflow
 set_if_empty JWT_AUDIENCE museoflow-api
 set_if_empty ADMIN_EMAIL admin@localhost.it
 set_if_empty ADMIN_DISPLAY_NAME "Amministratore MuseoFlow"
-set_if_empty ADMIN_PASSWORD 'MuseoFlow-Admin-2026!'
+set_if_empty ADMIN_PASSWORD "$(random_password)"
 set_if_empty OPERATOR_EMAIL operator@localhost.it
 set_if_empty OPERATOR_DISPLAY_NAME "Operatore MuseoFlow"
-set_if_empty OPERATOR_PASSWORD 'MuseoFlow-Operator-2026!'
+set_if_empty OPERATOR_PASSWORD "$(random_password)"
 set_if_empty VISITOR_EMAIL visitor@localhost.it
 set_if_empty VISITOR_DISPLAY_NAME "Visitatore MuseoFlow"
-set_if_empty VISITOR_PASSWORD 'MuseoFlow-Visitor-2026!'
+set_if_empty VISITOR_PASSWORD "$(random_password)"
 chmod 600 .env
 
 printf '\nAvvio MuseoFlow. Le credenziali locali vengono conservate in .env.\n\n'
@@ -60,8 +61,5 @@ docker compose up --build -d --wait --wait-timeout 180
 docker compose run --rm backend npm run db:seed
 
 printf '\nMuseoFlow è pronto su http://localhost:%s\n' "$(read_env_value APP_PORT)"
-printf 'Credenziali demo locali\n'
-printf 'ADMIN    %s    %s\n' "$(read_env_value ADMIN_EMAIL)" "$(read_env_value ADMIN_PASSWORD)"
-printf 'OPERATOR %s    %s\n' "$(read_env_value OPERATOR_EMAIL)" "$(read_env_value OPERATOR_PASSWORD)"
-printf 'VISITOR  %s    %s\n\n' "$(read_env_value VISITOR_EMAIL)" "$(read_env_value VISITOR_PASSWORD)"
+scripts/show-local-credentials.sh
 printf 'Le credenziali sono solo per sviluppo locale. Non condividerle e non usare questo setup in produzione.\n'

@@ -115,7 +115,8 @@ async function applySeed(db) {
 
   const visits = [];
   const availabilityStartDate = new Date(`${futureRomeDate(1)}T00:00:00.000Z`);
-  const availabilityEndDate = new Date(`${futureRomeDate(12)}T00:00:00.000Z`);
+  const endExclusive = futureRomeDate(13);
+  const availabilityEndDate = new Date(`${endExclusive}T00:00:00.000Z`);
   for (const visit of guidedVisits) {
     const existing = await db.visitType.findFirst({ where: { title: visit.title } });
     const saved = existing

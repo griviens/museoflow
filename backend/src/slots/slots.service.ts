@@ -5,7 +5,7 @@ import { SmartBookingService } from '../smart-booking/smart-booking.service';
 import { AdminSlotsQueryDto, PublicSlotsQueryDto } from './dto/slot-query.dto';
 import { CreateSlotDto } from './dto/create-slot.dto';
 import { UpdateSlotDto } from './dto/update-slot.dto';
-import { dateRange, museumDateForInstant } from './time.util';
+import { dateRange } from './time.util';
 
 const slotSelect = { id: true, visitTypeId: true, startsAt: true, endsAt: true, capacity: true, status: true } as const;
 const VALID_BOOKING_STATUSES = ['CONFIRMED', 'CHECKED_IN'];
@@ -16,9 +16,14 @@ export class SlotsService {
   constructor(private readonly prisma: PrismaService, private readonly smartBooking: SmartBookingService) {}
 
   async listAdmin(query: AdminSlotsQueryDto) {
-    const range = dateRange(query.from, query.to);
-    if (!range) throw new BadRequestException('L’intervallo date non è valido');
-    const slots = await this.prisma.visitSlot.findMany({ where: { visitTypeId: query.visitTypeId, startsAt: { gte: range.start, lt: range.end } }, orderBy: { startsAt: 'asc' }, select: { ...slotSelect, bookings: { where: { status: { in: VALID_BOOKING_STATUSES } }, select: { participants: true } } } });
+    if ((query.from && !query.to) || (!query.from && query.to) || (query.from && query.to && query.from > query.to)) throw new BadRequestException('Specificare un intervallo date valido completo oppure nessun limite temporale');
+    const range = query.from && query.to ? dateRange(query.from, query.to) : null;
+    const visit = query.visitTypeId ? await this.prisma.visitType.findUnique({ where: { id: query.visitTypeId }, select: { availabilityStartDate: true, availabilityEndDate: true } }) : null;
+    if (query.visitTypeId && !visit) throw new NotFoundException();
+    const bounds = range
+      ? visit ? { start: new Date(Math.max(range.start.getTime(), visit.availabilityStartDate.getTime())), end: new Date(Math.min(range.end.getTime(), visit.availabilityEndDate.getTime())) } : range
+      : visit ? { start: visit.availabilityStartDate, end: visit.availabilityEndDate } : undefined;
+    const slots = await this.prisma.visitSlot.findMany({ where: { visitTypeId: query.visitTypeId, startsAt: bounds ? { gte: bounds.start, lt: bounds.end } : undefined }, orderBy: { startsAt: 'asc' }, select: { ...slotSelect, bookings: { where: { status: { in: VALID_BOOKING_STATUSES } }, select: { participants: true } } } });
     return slots.map(({ bookings, ...slot }) => ({ ...slot, reservedSeats: bookings.reduce((n, booking) => n + booking.participants, 0) }));
   }
 
@@ -34,8 +39,8 @@ export class SlotsService {
         if (!visit || visit.status === 'ARCHIVED') throw new NotFoundException();
         const startsAt = new Date(dto.startsAt);
         this.assertFuture(startsAt);
-        this.assertWithinVisitRange(startsAt, visit.availabilityStartDate, visit.availabilityEndDate);
         const endsAt = new Date(startsAt.getTime() + visit.durationMinutes * 60_000);
+        this.assertWithinVisitRange(startsAt, endsAt, visit.availabilityStartDate, visit.availabilityEndDate);
         await this.assertNoOverlap(tx, dto.visitTypeId, startsAt, endsAt);
         return { ...await tx.visitSlot.create({ data: { visitTypeId: dto.visitTypeId, startsAt, endsAt, capacity: dto.capacity }, select: slotSelect }), reservedSeats: 0 };
       });
@@ -62,8 +67,8 @@ export class SlotsService {
         const startsAt = dto.startsAt ? new Date(dto.startsAt) : current.startsAt;
         if (dto.startsAt) {
           this.assertFuture(startsAt);
-          this.assertWithinVisitRange(startsAt, current.visitType.availabilityStartDate, current.visitType.availabilityEndDate);
           const endsAt = new Date(startsAt.getTime() + current.visitType.durationMinutes * 60_000);
+          this.assertWithinVisitRange(startsAt, endsAt, current.visitType.availabilityStartDate, current.visitType.availabilityEndDate);
           await this.assertNoOverlap(tx, current.visitTypeId, startsAt, endsAt, id);
           return { ...await tx.visitSlot.update({ where: { id }, data: { startsAt, endsAt, capacity: dto.capacity, status: dto.status }, select: slotSelect }), reservedSeats };
         }
@@ -73,10 +78,9 @@ export class SlotsService {
   }
 
   private assertFuture(date: Date) { if (!Number.isFinite(date.getTime()) || date <= new Date()) throw new BadRequestException('La fascia deve essere futura'); }
-  private assertWithinVisitRange(startsAt: Date, from: Date, to: Date) {
-    const localDate = museumDateForInstant(startsAt);
-    if (localDate < from.toISOString().slice(0, 10) || localDate > to.toISOString().slice(0, 10)) {
-      throw new BadRequestException('La fascia deve iniziare nel range di disponibilità della visita');
+  private assertWithinVisitRange(startsAt: Date, endsAt: Date, from: Date, to: Date) {
+    if (startsAt < from || endsAt > to) {
+      throw new BadRequestException('L’intera fascia deve rientrare nel range di disponibilità della visita');
     }
   }
   private async assertNoOverlap(tx: Tx, visitTypeId: string, startsAt: Date, endsAt: Date, excludeId?: string) {

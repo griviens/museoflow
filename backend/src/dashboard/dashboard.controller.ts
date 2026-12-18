@@ -14,7 +14,7 @@ export class DashboardController {
 
   @Get()
   @ApiOperation({ operationId: 'api021_dashboard', summary: 'API-021 · Dashboard' })
-  @ApiQuery({ name: 'from', required: true, format: 'date' }) @ApiQuery({ name: 'to', required: true, format: 'date' })
+  @ApiQuery({ name: 'from', required: true, type: String, format: 'date' }) @ApiQuery({ name: 'to', required: true, type: String, format: 'date' }) @ApiQuery({ name: 'visitTypeId', required: false, type: String, format: 'uuid' })
   @ApiOkResponse({ type: DashboardResponseDto })
   @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   get(@Query() query: DashboardQueryDto) { return this.dashboard.get(query); }

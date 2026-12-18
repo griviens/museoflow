@@ -27,7 +27,7 @@ Lo script fa automaticamente quanto segue:
 
 Puoi rieseguire lo stesso comando in seguito per riavviare o aggiornare l’applicazione. I segreti PostgreSQL e JWT/QR casuali rimangono in `.env`. Le credenziali fisse sotto sono esclusivamente per lo sviluppo locale e non vanno riutilizzate in produzione o su sistemi esposti in rete.
 
-Il seed pubblica sei visite guidate con descrizioni in italiano e prepara fasce disponibili nei giorni successivi. Ogni visita ha un periodo di disponibilità e fasce associate alla singola visita, con durata calcolata dalla durata prevista. Il catalogo permette di scegliere data e numero di visitatori, vedere le fasce prenotabili e selezionare la proposta Smart Booking o un’altra fascia. In backoffice la visita selezionata può essere modificata, archiviata e programmata. Le fixture di collaudo riconosciute vengono archiviate, preservando prenotazioni e storico. Le password sono memorizzate con Argon2id.
+Il seed pubblica sei visite guidate con descrizioni in italiano e prepara fasce disponibili nei giorni successivi. Ogni visita ha un periodo di disponibilità e fasce associate alla singola visita, con durata calcolata dalla durata prevista. Il catalogo permette di scegliere data e numero di visitatori, vedere le fasce prenotabili e selezionare una fascia consigliata o un’altra disponibilità. In backoffice la visita selezionata può essere modificata, archiviata e programmata. Le fixture di collaudo riconosciute vengono archiviate, preservando prenotazioni e storico. Le password sono memorizzate con Argon2id.
 
 La dashboard amministrativa affianca agli indicatori grafici di distribuzione delle presenze, andamento giornaliero, confronto tra visite e fasce più occupate. L’intervallo temporale scelto determina tutti i grafici.
 
@@ -43,11 +43,11 @@ Questo comando elimina tutte le prenotazioni, gli ingressi, gli eventi e gli acc
 
 | Ruolo | Email | Password | Funzioni |
 |---|---|---|---|
-| ADMIN | `admin@localhost.it` | `MuseoFlow-Admin-2026!` | Gestione visite e fasce, dashboard |
-| OPERATOR | `operator@localhost.it` | `MuseoFlow-Operator-2026!` | Ricerca prenotazioni e verifica ingressi |
-| VISITOR | `visitor@localhost.it` | `MuseoFlow-Visitor-2026!` | Consultazione catalogo, prenotazioni e area personale |
+| ADMIN | `admin@localhost.it` | `MuseoFlowAdmin2026!` | Gestione visite e fasce, dashboard |
+| OPERATOR | `operator@localhost.it` | `MuseoFlowOperator2026!` | Consultazione fasce e gestione ingressi |
+| VISITOR | `visitor@localhost.it` | `MuseoFlowVisitor2026!` | Catalogo, prenotazioni e area personale |
 
-Queste password sono già impostate nelle variabili `ADMIN_PASSWORD`, `OPERATOR_PASSWORD` e `VISITOR_PASSWORD` del file `.env.example` e vengono importate dal seed. Il file `.env` è ignorato da Git. Le password demo sono pubbliche per scelta, quindi usa questa configurazione solo in locale.
+Queste sono credenziali demo fisse per l’uso locale. `scripts/start-local.sh` copia `.env.example` in `.env` se necessario e importa gli account tramite seed. Se `.env` esiste già, lo script conserva i valori presenti. Per riallineare gli account già presenti al database esegui `docker compose run --rm backend npm run db:seed`. Le credenziali sono solo per sviluppo, sono visibili in questo README e non vanno usate in produzione o su sistemi esposti in rete.
 
 ## Indirizzi locali
 
