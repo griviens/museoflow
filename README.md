@@ -60,6 +60,9 @@ Lo script usa la porta 3000, salvo una diversa porta già presente nella configu
 - Gestione catalogo — [http://localhost:3000/admin/catalog](http://localhost:3000/admin/catalog)
 - Verifica ingressi — [http://localhost:3000/admin/check-in](http://localhost:3000/admin/check-in)
 - Dashboard — [http://localhost:3000/admin/dashboard](http://localhost:3000/admin/dashboard)
+
+### Healthcheck e documentazione API
+
 - Healthcheck — [http://localhost:3000/api/v1/health/ready](http://localhost:3000/api/v1/health/ready)
 - Swagger UI — [http://localhost:3000/api/v1/docs/](http://localhost:3000/api/v1/docs/)
 - OpenAPI JSON — [http://localhost:3000/api/v1/docs/openapi.json](http://localhost:3000/api/v1/docs/openapi.json)

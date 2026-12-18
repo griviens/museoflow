@@ -2,8 +2,8 @@
 
 ## Documentazione di riferimento
 
-- **Analisi funzionale**: `docs/specs/MuseoFlow_Analisi_Funzionale_v1.5.docx` (`Analisi_Funzionale_v1.5.md` come supporto testuale).
-- **Progettazione tecnica**: `docs/specs/MuseoFlow_Progettazione_Tecnica_v1.8.docx` (`Progettazione_Tecnica_v1.8.md` come supporto testuale).
+- **Analisi funzionale**: `docs/specs/MuseoFlow_Analisi_Funzionale_v1.7.docx` (`Analisi_Funzionale_v1.7.md` come supporto testuale).
+- **Progettazione tecnica**: `docs/specs/MuseoFlow_Progettazione_Tecnica_v2.0.docx` (`Progettazione_Tecnica_v2.0.md` come supporto testuale).
 - **Contratto REST vincolante**: `docs/api/openapi.yaml` (OpenAPI 3.0.3; API version 1.4.0), con ID delle operazioni stabili.
 - **Schema dati e diagrammi di riferimento**: `docs/database/schema.reference.sql`, `docs/diagrams/`, `docs/traceability.csv`.
 

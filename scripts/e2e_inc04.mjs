@@ -37,7 +37,7 @@ try {
   await visitorPage.screenshot({ path: join(evidence, 'UC-07_qr-visitor.png'), fullPage: true });
   const operatorPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); operatorPage.on('pageerror', (error) => errors.push(error.message));
   await operatorPage.goto(`${base}/auth`); await operatorPage.getByLabel('Email').fill(env.OPERATOR_EMAIL || env.ADMIN_EMAIL); await operatorPage.getByLabel('Password').fill(env.OPERATOR_PASSWORD || env.ADMIN_PASSWORD); await operatorPage.locator('form').getByRole('button', { name: 'Accedi' }).click();
-  await operatorPage.getByText(`Ruolo: ${env.OPERATOR_EMAIL ? 'OPERATOR' : 'ADMIN'}`).waitFor();
+  await operatorPage.getByRole('link', { name: 'Verifica QR' }).waitFor();
   await operatorPage.goto(`${base}/admin/check-in`); await operatorPage.getByLabel('Payload QR').fill(qr.qrPayload); await operatorPage.getByRole('button', { name: 'Verifica QR' }).click();
   await operatorPage.getByText('PRENOTAZIONE VERIFICATA').waitFor();
   await operatorPage.screenshot({ path: join(evidence, 'UC-05_qr-resolution.png'), fullPage: true });

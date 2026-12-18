@@ -18,7 +18,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }); page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${base}/auth`);
   await page.getByLabel('Email').fill(env.ADMIN_EMAIL); await page.getByLabel('Password').fill(env.ADMIN_PASSWORD);
-  await page.locator('form').getByRole('button', { name: 'Accedi' }).click(); await page.getByText('Ruolo: ADMIN').waitFor();
+  await page.locator('form').getByRole('button', { name: 'Accedi' }).click(); await page.getByRole('heading', { name: /^Ciao,/ }).waitFor();
   await page.goto(`${base}/admin/catalog`);
   await page.getByLabel('Titolo').fill(title); await page.getByLabel('Descrizione').fill('Descrizione sintetica per la verifica browser.');
   await page.getByLabel('Durata (minuti)').fill('45'); await page.getByRole('button', { name: 'Crea bozza' }).click();

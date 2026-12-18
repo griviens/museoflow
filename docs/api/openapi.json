@@ -1536,7 +1536,7 @@
         ],
         "operationId": "api017_ricerca_prenotazioni",
         "summary": "API-017 · Ricerca prenotazioni",
-        "description": "Ricerca trasversale alle prenotazioni del museo per gli utenti interni.",
+        "description": "Ricerca per codice di riferimento disponibile a OPERATOR e ADMIN per la verifica manuale degli ingressi.",
         "security": [
           {
             "bearerAuth": []
@@ -1696,7 +1696,7 @@
         ],
         "operationId": "api018_annullamento_operativo",
         "summary": "API-018 · Annullamento operativo",
-        "description": "Annulla una prenotazione confermata, conservandone lo storico.",
+        "description": "Annulla una prenotazione confermata, conservandone lo storico. Operazione riservata al ruolo ADMIN.",
         "security": [
           {
             "bearerAuth": []
@@ -1810,7 +1810,7 @@
         ],
         "operationId": "api019_verifica_qr",
         "summary": "API-019 · Verifica QR",
-        "description": "Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in.",
+        "description": "Verifica un QR senza modificare lo stato; la verifica è ripetuta nel check-in. Disponibile per OPERATOR e ADMIN.",
         "security": [
           {
             "bearerAuth": []
@@ -1938,7 +1938,7 @@
         ],
         "operationId": "api020_registra_ingresso",
         "summary": "API-020 · Registra ingresso",
-        "description": "Registra una sola volta l’ingresso di gruppo con controllo transazionale.",
+        "description": "Registra una sola volta l’ingresso di gruppo con controllo transazionale. OPERATOR e ADMIN possono registrare l’ingresso tramite QR o selezionando manualmente una prenotazione confermata. L’annullamento operativo resta riservato ad ADMIN.",
         "security": [
           {
             "bearerAuth": []

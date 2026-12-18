@@ -21,19 +21,25 @@ async function signIn(page, role) {
   await page.getByLabel('Email').fill(env[`${prefix}_EMAIL`]);
   await page.getByLabel('Password').fill(env[`${prefix}_PASSWORD`]);
   await page.locator('form').getByRole('button', { name: 'Accedi' }).click();
-  await page.getByText(`Ruolo: ${role.toUpperCase()}`).waitFor();
-  const profileLinks = page.locator('section.profile a');
-  const hasProfileLink = async (href) => (await page.locator(`section.profile a[href="${href}"]`).count()) > 0;
-  if (!(await hasProfileLink('/visits'))) throw new Error(`Catalogo assente nel profilo ${role}.`);
-  if ((await hasProfileLink('/account/bookings')) !== (role === 'visitor')) throw new Error(`Link prenotazioni non coerente con il profilo ${role}.`);
-  if ((await hasProfileLink('/admin/check-in')) !== (role === 'operator' || role === 'admin')) throw new Error(`Link check-in non coerente con il profilo ${role}.`);
-  if ((await hasProfileLink('/admin/catalog')) !== (role === 'admin') || (await hasProfileLink('/admin/dashboard')) !== (role === 'admin')) throw new Error(`Link amministrativi non coerenti con il profilo ${role}.`);
-  await page.getByRole('link', { name: '← MuseoFlow' }).click();
+  await page.getByRole('heading', { name: /^Ciao,/ }).waitFor();
   await page.getByRole('navigation', { name: 'Navigazione' }).waitFor();
-  await page.getByRole('link', { name: 'Esplora le visite' }).waitFor();
   const roleLink = role === 'visitor' ? '/account/bookings' : role === 'operator' ? '/admin/check-in' : '/admin/catalog';
   await page.locator(`nav a[href="${roleLink}"]`).waitFor();
 }
+async function verifyProfile(page, role) {
+  await page.getByRole('link', { name: 'Profilo', exact: true }).click();
+  await page.getByText(role === 'visitor' ? 'Visitatore' : role === 'operator' ? 'Operatore' : 'Amministratore', { exact: true }).first().waitFor();
+  await page.screenshot({ path: join(evidence, `UC-08_profile-${role}.png`), fullPage: true });
+  const hasProfileLink = async (href) => (await page.locator(`section.profile a[href="${href}"]`).count()) > 0;
+  if ((await hasProfileLink('/visits')) !== (role !== 'operator')) throw new Error(`Catalogo non coerente con il profilo ${role}.`);
+  if ((await hasProfileLink('/account/bookings')) !== (role === 'visitor')) throw new Error(`Link prenotazioni non coerente con il profilo ${role}.`);
+  if ((await hasProfileLink('/admin/check-in')) !== (role === 'operator' || role === 'admin')) throw new Error(`Link check-in non coerente con il profilo ${role}.`);
+  if ((await hasProfileLink('/operator/availability')) !== (role === 'operator')) throw new Error(`Consultazione disponibilità non coerente con il profilo ${role}.`);
+  if ((await hasProfileLink('/admin/catalog')) !== (role === 'admin') || (await hasProfileLink('/admin/dashboard')) !== (role === 'admin')) throw new Error(`Link amministrativi non coerenti con il profilo ${role}.`);
+  await page.getByRole('link', { name: '← MuseoFlow' }).click();
+  await page.getByRole('heading', { name: /^Ciao,/ }).waitFor();
+}
+
 try {
   const anonymous = await browser.newPage({ viewport: { width: 1365, height: 900 } }); anonymous.on('pageerror', (error) => errors.push(error.message));
   await anonymous.goto(base); await anonymous.getByRole('link', { name: 'Accedi o registrati' }).waitFor();
@@ -41,17 +47,27 @@ try {
 
   const visitor = await browser.newPage(); visitor.on('pageerror', (error) => errors.push(error.message)); await signIn(visitor, 'visitor');
   await expectLink(visitor, '/account/bookings', true); await expectLink(visitor, '/admin/check-in', false); await expectLink(visitor, '/admin/catalog', false); await expectLink(visitor, '/admin/dashboard', false);
-  await visitor.getByRole('link', { name: /Profilo/ }).click(); await visitor.getByRole('link', { name: 'Le mie prenotazioni' }).waitFor();
-  if (await visitor.locator('section.profile a[href^="/admin/"]').count()) throw new Error('Il profilo VISITOR espone link amministrativi.');
+  await visitor.screenshot({ path: join(evidence, 'UC-08_landing-visitor.png'), fullPage: true });
+  await verifyProfile(visitor, 'visitor');
+  const mobileVisitor = await browser.newPage({ viewport: { width: 390, height: 844 } }); mobileVisitor.on('pageerror', (error) => errors.push(error.message)); await signIn(mobileVisitor, 'visitor');
+  const mobileWidth = await mobileVisitor.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+  if (mobileWidth.document > mobileWidth.viewport) throw new Error(`La landing mobile eccede la viewport: ${mobileWidth.document} > ${mobileWidth.viewport}`);
+  await mobileVisitor.screenshot({ path: join(evidence, 'UC-08_landing-mobile.png'), fullPage: true });
 
   const operator = await browser.newPage(); operator.on('pageerror', (error) => errors.push(error.message)); await signIn(operator, 'operator');
-  await expectLink(operator, '/admin/check-in', true); await expectLink(operator, '/admin/catalog', false); await expectLink(operator, '/admin/dashboard', false); await expectLink(operator, '/account/bookings', false);
+  await verifyProfile(operator, 'operator');
+  await expectLink(operator, '/admin/check-in', true); await expectLink(operator, '/operator/availability', true); await expectLink(operator, '/visits', false); await expectLink(operator, '/admin/catalog', false); await expectLink(operator, '/admin/dashboard', false); await expectLink(operator, '/account/bookings', false);
+  await operator.goto(`${base}/admin/check-in`); await operator.getByRole('heading', { name: 'Verifica QR' }).waitFor();
+  await operator.getByRole('heading', { name: 'Ricerca manuale' }).waitFor();
+  if (await operator.getByRole('button', { name: 'Annulla prenotazione' }).count()) throw new Error('OPERATOR vede l’annullamento prenotazione.');
+  await operator.goto(`${base}/operator/availability`); await operator.getByRole('heading', { name: 'Disponibilità visite' }).waitFor(); await operator.getByLabel('Giornata').waitFor(); await operator.screenshot({ path: join(evidence, 'UC-05_operator-availability.png'), fullPage: true });
 
   const admin = await browser.newPage({ viewport: { width: 1365, height: 900 } }); admin.on('pageerror', (error) => errors.push(error.message)); await signIn(admin, 'admin');
+  await verifyProfile(admin, 'admin');
   await expectLink(admin, '/admin/catalog', true); await expectLink(admin, '/admin/check-in', true); await expectLink(admin, '/admin/dashboard', true); await expectLink(admin, '/account/bookings', false);
   await admin.screenshot({ path: join(evidence, 'UC-08_menu-admin.png'), fullPage: true });
   await admin.getByRole('button', { name: 'Esci' }).click();
   await admin.getByRole('link', { name: 'Accedi o registrati' }).waitFor(); await expectLink(admin, '/admin/dashboard', false); await expectLink(admin, '/admin/catalog', false);
   if (errors.length) throw new Error(`Errori JavaScript browser: ${errors.join('; ')}`);
-  console.log('OK: menu anonimo, VISITOR, OPERATOR e ADMIN limitati ai link consentiti; logout rimuove le voci riservate.');
+  console.log('OK: menu anonimo, VISITOR, OPERATOR e ADMIN filtrati per ruolo; disponibilità operative in sola lettura, landing mobile senza overflow e logout senza voci riservate.');
 } finally { await browser.close(); }

@@ -38,6 +38,6 @@ walk(api)
 with (ROOT/'docs/traceability.csv').open(encoding='utf-8-sig', newline='') as f:
     trace = list(csv.DictReader(f))
 assert {r['use_case'] for r in trace} == {f'UC-{i:02d}' for i in range(1,10)}, 'Tracciabilità UC incompleta'
-for name in ['docs/specs/MuseoFlow_Analisi_Funzionale_v1.5.docx','docs/specs/MuseoFlow_Progettazione_Tecnica_v1.8.docx','docs/database/schema.reference.sql','reference/compose.reference.yaml','AGENTS.md']:
+for name in ['docs/specs/MuseoFlow_Analisi_Funzionale_v1.7.docx','docs/specs/MuseoFlow_Progettazione_Tecnica_v2.0.docx','docs/database/schema.reference.sql','reference/compose.reference.yaml','AGENTS.md']:
     assert (ROOT/name).is_file(), f'File mancante: {name}'
 print('OK: 25 operazioni univoche, schema refs, API index, 9 UC e baseline presenti.')

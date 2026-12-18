@@ -24,14 +24,14 @@ function romeLocalIso(date, time) {
 }
 const date = dateOffset(3); const stamp = randomBytes(5).toString('hex');
 const admin = await call('/auth/login', 'POST', { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD });
-const visit = await call('/admin/visits', 'POST', { title: 'Visita di prova Smart Booking', description: 'Verifica ordinamento e dashboard', durationMinutes: 45, availabilityStartDate: '2026-01-01', availabilityEndDate: '2028-12-31' }, admin.accessToken);
+const visit = await call('/admin/visits', 'POST', { title: 'Percorso di prova', description: 'Verifica consigli e andamento', durationMinutes: 45, availabilityStartDate: '2026-01-01', availabilityEndDate: '2028-12-31' }, admin.accessToken);
 const first = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsAt: romeLocalIso(date, '09:00'), capacity: 10 }, admin.accessToken);
 const preferred = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsAt: romeLocalIso(date, '15:00'), capacity: 10 }, admin.accessToken);
 const nearNow = new Date(Date.now() + 10 * 60_000); nearNow.setSeconds(0, 0);
 const todaySlot = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsAt: nearNow.toISOString(), capacity: 10 }, admin.accessToken);
 await call(`/admin/visits/${visit.id}`, 'PATCH', { status: 'PUBLISHED' }, admin.accessToken);
 const visitorEmail = `ui-inc05-${stamp}@example.test`; const visitorPassword = `${randomBytes(15).toString('base64url')}Aa1!`;
-await call('/auth/register', 'POST', { email: visitorEmail, displayName: 'UI Smart Visitor', password: visitorPassword });
+await call('/auth/register', 'POST', { email: visitorEmail, displayName: 'Visitatore demo', password: visitorPassword });
 const visitor = await call('/auth/login', 'POST', { email: visitorEmail, password: visitorPassword });
 const booking = await call('/me/bookings', 'POST', { slotId: first.id, participants: 2 }, visitor.accessToken);
 const checkedInBooking = await call('/me/bookings', 'POST', { slotId: todaySlot.id, participants: 1 }, visitor.accessToken);
@@ -44,6 +44,7 @@ const errors = [];
 try {
   const publicPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); publicPage.on('pageerror', (error) => errors.push(error.message));
   await publicPage.goto(`${base}/visits/${visit.id}`); await publicPage.getByRole('heading', { name: visit.title }).waitFor();
+  if (await publicPage.getByText(/Smart Booking/i).count()) throw new Error('La UI pubblica non deve esporre il nome tecnico della funzione.');
   await publicPage.getByLabel('Data').fill(date); await publicPage.getByLabel('Numero di visitatori').fill('2'); await publicPage.getByLabel('Orario preferito (facoltativo)').fill('15:00');
   await publicPage.getByRole('button', { name: 'Proponi fasce disponibili' }).click();
   const rows = publicPage.locator('.slot-list li'); await rows.first().waitFor();
@@ -55,7 +56,7 @@ try {
 
   const adminPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); adminPage.on('pageerror', (error) => errors.push(error.message));
   await adminPage.goto(`${base}/auth`); await adminPage.getByLabel('Email').fill(env.ADMIN_EMAIL); await adminPage.getByLabel('Password').fill(env.ADMIN_PASSWORD); await adminPage.locator('form').getByRole('button', { name: 'Accedi' }).click();
-  await adminPage.getByText('Ruolo: ADMIN').waitFor(); await adminPage.goto(`${base}/admin/dashboard`);
+  await adminPage.getByRole('heading', { name: /^Ciao,/ }).waitFor(); await adminPage.goto(`${base}/admin/dashboard`);
   await adminPage.getByText('Prenotazioni valide').waitFor();
   await adminPage.getByLabel('Dal', { exact: true }).fill(today); await adminPage.getByLabel('Al', { exact: true }).fill(date); await adminPage.getByRole('button', { name: 'Aggiorna' }).click();
   await adminPage.waitForFunction(([fromDate, toDate]) => document.querySelector('.period-caption')?.textContent?.includes(`${fromDate} – ${toDate}`), [today, date]);
@@ -67,7 +68,7 @@ try {
   await adminPage.screenshot({ path: join(evidence, 'UC-06_dashboard-desktop.png'), fullPage: true });
   const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } }); mobilePage.on('pageerror', (error) => errors.push(error.message));
   await mobilePage.goto(`${base}/auth`); await mobilePage.getByLabel('Email').fill(env.ADMIN_EMAIL); await mobilePage.getByLabel('Password').fill(env.ADMIN_PASSWORD); await mobilePage.locator('form').getByRole('button', { name: 'Accedi' }).click();
-  await mobilePage.getByText('Ruolo: ADMIN').waitFor(); await mobilePage.goto(`${base}/admin/dashboard`); await mobilePage.getByText('Prenotazioni valide').waitFor();
+  await mobilePage.getByRole('heading', { name: /^Ciao,/ }).waitFor(); await mobilePage.goto(`${base}/admin/dashboard`); await mobilePage.getByText('Prenotazioni valide').waitFor();
   await mobilePage.getByLabel('Dal', { exact: true }).fill(today); await mobilePage.getByLabel('Al', { exact: true }).fill(date); await mobilePage.getByRole('button', { name: 'Aggiorna' }).click();
   await mobilePage.waitForFunction(([fromDate, toDate]) => document.querySelector('.period-caption')?.textContent?.includes(`${fromDate} – ${toDate}`), [today, date]);
   if (await mobilePage.locator('.occupancy-row').count() < 3) throw new Error('La dashboard mobile deve mostrare le fasce del periodo.');

@@ -68,10 +68,12 @@ describe('Incremento 2 · API catalogo e backoffice', () => {
 
   it('TA-15: riserva tutte le API admin ad ADMIN e consente creazione/pubblicazione visita', async () => {
     await request(app.getHttpServer()).get('/api/v1/admin/visits').expect(401);
-    const adminRoutes: [string, 'get'|'post'|'patch'][] = [['/api/v1/admin/visits','get'],['/api/v1/admin/visits','post'],[`/api/v1/admin/visits/${visitId}`,'patch'],['/api/v1/admin/slots?from=2026-12-18&to=2026-12-18','get'],['/api/v1/admin/slots','post'],[`/api/v1/admin/slots/${slotId}`,'patch']];
+    const adminRoutes: [string, 'get'|'post'|'patch'][] = [['/api/v1/admin/visits','get'],['/api/v1/admin/visits','post'],[`/api/v1/admin/visits/${visitId}`,'patch'],['/api/v1/admin/slots','post'],[`/api/v1/admin/slots/${slotId}`,'patch']];
     for (const role of ['VISITOR', 'OPERATOR'] as const) for (const [path, method] of adminRoutes) {
       await request(app.getHttpServer())[method](path).set('Authorization', await bearer(role)).expect(403);
     }
+    await request(app.getHttpServer()).get('/api/v1/admin/slots?from=2026-12-18&to=2026-12-18').set('Authorization', await bearer('VISITOR')).expect(403);
+    await request(app.getHttpServer()).get('/api/v1/admin/slots?from=2026-12-18&to=2026-12-18').set('Authorization', await bearer('OPERATOR')).expect(200);
     await request(app.getHttpServer()).post('/api/v1/admin/visits').set('Authorization', await bearer('ADMIN')).send({ title: 'Nuova visita', description: '', durationMinutes: 30, availabilityStartDate: '2026-12-18', availabilityEndDate: '2027-01-18' }).expect(201).expect(({ body }) => { expect(body.status).toBe('DRAFT'); expect(body.availabilityStartDate).toBe('2026-12-18'); });
     await request(app.getHttpServer()).post('/api/v1/admin/visits').set('Authorization', await bearer('ADMIN')).send({ title: 'Range errato', description: '', durationMinutes: 30, availabilityStartDate: '2027-01-18', availabilityEndDate: '2026-12-18' }).expect(400);
     slots.findFirst.mockResolvedValueOnce({ id: slotId });

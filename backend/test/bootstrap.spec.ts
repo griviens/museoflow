@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import { JwtService } from '@nestjs/jwt';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AppModule } from '../src/app.module';
@@ -16,10 +17,12 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
   beforeEach(async () => {
     query.mockReset().mockResolvedValue([{ '?column?': 1 }]);
     const module = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService).useValue({ $queryRaw: query }).compile();
+      .overrideProvider(PrismaService).useValue({ $queryRaw: query, booking: { count: jest.fn().mockResolvedValue(0), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) }, visitSlot: { findMany: jest.fn().mockResolvedValue([]) }, $transaction: jest.fn(async (callback: (tx: unknown) => unknown) => callback({ booking: { findUnique: jest.fn().mockResolvedValue(null) } })) }).compile();
     app = module.createNestApplication();
     process.env.APP_ENV = 'local';
     process.env.SWAGGER_ENABLED = 'true';
+    process.env.JWT_ACCESS_SECRET = 'test-secret-with-at-least-thirty-two-characters';
+    process.env.JWT_ISSUER = 'museoflow'; process.env.JWT_AUDIENCE = 'museoflow-api';
     setup(app);
     const { ValidationPipe } = await import('@nestjs/common');
     app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }));
@@ -195,6 +198,16 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     await request(app.getHttpServer()).post('/api/v1/admin/qr/resolve').send({ qrPayload: 'invalid' }).expect(401);
     await request(app.getHttpServer()).post('/api/v1/admin/check-ins').send({ method: 'MANUAL', bookingId: '00000000-0000-4000-8000-000000000001' }).expect(401);
     await request(app.getHttpServer()).get('/api/v1/me/bookings/00000000-0000-4000-8000-000000000001/qr').expect(401);
+  });
+  it('consente all’operatore il check-in QR o manuale e la ricerca, senza annullamento', async () => {
+    const token = await app.get(JwtService).signAsync({ role: 'OPERATOR' }, { subject: 'operator-test' });
+    const auth = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer()).get('/api/v1/admin/bookings').set(auth).expect(200);
+    await request(app.getHttpServer()).get('/api/v1/admin/slots?from=2026-12-18&to=2026-12-18').set(auth).expect(200);
+    await request(app.getHttpServer()).post('/api/v1/admin/bookings/00000000-0000-4000-8000-000000000001/cancel').set(auth).expect(403);
+    await request(app.getHttpServer()).post('/api/v1/admin/check-ins').set(auth).send({ method: 'MANUAL', bookingId: '00000000-0000-4000-8000-000000000001' }).expect(404);
+    await request(app.getHttpServer()).post('/api/v1/admin/qr/resolve').set(auth).send({ qrPayload: 'invalid' }).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/admin/check-ins').set(auth).send({ method: 'QR', qrPayload: 'invalid' }).expect(400);
   });
 });
 

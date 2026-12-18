@@ -4,7 +4,7 @@
 
 ## Revisione complessiva
 
-- Riesamina i **9 use case (UC-01–UC-09)**, i **26 requisiti funzionali**, le regole di business e i **19 test di accettazione TA-01–TA-19** di `docs/specs/Analisi_Funzionale_v1.5.md`.
+- Riesamina i **9 use case (UC-01–UC-09)**, i **26 requisiti funzionali**, le regole di business e i **19 test di accettazione TA-01–TA-19** di `docs/specs/Analisi_Funzionale_v1.7.md`.
 - Confronta API effettive e `docs/api/openapi.yaml`: path, method, operationId/`API-xxx`, parametri, DTO, autenticazione, response, status code, errori. Verifica che il catalogo includa le **25 operazioni attive** e non reintroduca **API-005/006**, ritirate.
 - Verifica Swagger live in sviluppo su `/api/v1/docs` e il documento JSON su `/api/v1/docs/openapi.json`, raggiungibili secondo la configurazione Docker; la specifica generata va confrontata con quella versionata.
 - Esegui test sicurezza per JWT, refresh rotation/replay, RBAC, ownership, CSRF delle API con cookie; nessun segreto o PII nei QR/log.
@@ -34,7 +34,7 @@
 
 ## Regole comuni di esecuzione
 
-1. Leggi `AGENTS.md`, `docs/implementation/IMPLEMENTATION_PLAN.md`, `docs/specs/Analisi_Funzionale_v1.5.md`, `docs/specs/Progettazione_Tecnica_v1.8.md`, `docs/api/openapi.yaml` e i riferimenti pertinenti in `docs/diagrams/` e `docs/traceability.csv`. In caso di discordanza consulta i DOCX approvati in `docs/specs/`; non cambiare arbitrariamente i requisiti.
+1. Leggi `AGENTS.md`, `docs/implementation/IMPLEMENTATION_PLAN.md`, `docs/specs/Analisi_Funzionale_v1.7.md`, `docs/specs/Progettazione_Tecnica_v2.0.md`, `docs/api/openapi.yaml` e i riferimenti pertinenti in `docs/diagrams/` e `docs/traceability.csv`. In caso di discordanza consulta i DOCX approvati in `docs/specs/`; non cambiare arbitrariamente i requisiti.
 2. Ispeziona **prima** il repository e il lavoro già realizzato. Procedi in modo incrementale; non rigenerare né sovrascrivere codice funzionante o modifiche locali. Non eseguire incrementi già completati, se non per correggere problemi verificati.
 3. Mantieni frontend Next.js/React, backend NestJS organizzato per moduli, PostgreSQL/Prisma e Docker Compose (`frontend`, `backend`, `db`), con unico origin HTTP per il browser e portabilità cloud-agnostic.
 4. Rispetta gli identificativi `UC`, `RF`, `RB`, `TA` e `API`; il contratto `docs/api/openapi.yaml` prevale per route, payload, response, errori, sicurezza e `operationId`. Evita endpoint o funzionalità extra non giustificati.
