@@ -1,5 +1,0 @@
-digraph G {rankdir=LR;graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
-  start[shape=circle,label="",width=.16,fillcolor="#22384e"];
-  active[label="ACTIVE",fillcolor="#e5f4ed"];revoked[label="REVOKED",fillcolor="#fff1ee",peripheries=2];expired[label="EXPIRED",fillcolor="#f4f4f5",peripheries=2];
-  start->active[label="SESSION_OPENED"];active->active[label="TOKEN_REFRESHED\n[rotate token hash]"];active->revoked[label="SESSION_REVOKED"];active->expired[label="SESSION_EXPIRED\n[now >= expiresAt]"];
-}

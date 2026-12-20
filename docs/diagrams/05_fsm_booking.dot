@@ -1,7 +1,0 @@
-digraph G {rankdir=LR;graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
-  start[shape=circle,label="",width=.16,fillcolor="#22384e"];
-  conf[label="CONFIRMED",fillcolor="#e5f4ed",color="#79b49c"];
-  cancel[label="CANCELLED",fillcolor="#fff1ee",color="#cda19a",peripheries=2];
-  check[label="CHECKED_IN",fillcolor="#e5f4ed",color="#79b49c",peripheries=2];
-  start -> conf[label="BOOKING_CREATED"];conf -> cancel[label="BOOKING_CANCELLED\n[valid cancellation]"];conf -> check[label="CHECK_IN_CONFIRMED\n[valid QR + time + guard]"];
-}

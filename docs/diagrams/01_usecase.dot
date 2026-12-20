@@ -1,9 +1,0 @@
-digraph G { rankdir=LR; graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];
-  node [shape=plaintext,fillcolor=white]; Guest [label="Visitatore\nnon autenticato"]; Visitor [label="Visitatore\nregistrato"]; Operator [label="Operatore"]; Admin [label="Amministratore"];
-  subgraph cluster_system {label="MUSEOFLOW";color="#cbd5e1";bgcolor="#fbfdff";style="rounded";
-    node[shape=ellipse,fillcolor="#edf5fa",color="#95b5ce"];
-    c1[label="UC-01\nConsultare catalogo"]; c8[label="UC-08\nRegistrarsi e accedere"]; c2[label="UC-02\nPrenotare"];c3[label="UC-03\nAnnullare una prenotazione"];c7[label="UC-07\nRecuperare QR"];c9[label="UC-09\nStorico personale"];c4[label="UC-04\nConfigurare calendario"];c5[label="UC-05\nCheck-in"];c6[label="UC-06\nDashboard"];
-  }
-  Guest -> c1;Guest -> c8;Visitor -> c2;Visitor -> c3;Visitor -> c7;Visitor -> c9;Visitor -> c1;
-  Operator -> c5;Admin -> c4;Admin -> c5;Admin -> c6;
-}
