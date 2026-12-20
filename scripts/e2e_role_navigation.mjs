@@ -30,8 +30,8 @@ async function verifyProfile(page, role) {
   await page.getByRole('link', { name: 'Profilo', exact: true }).click();
   await page.getByText(role === 'visitor' ? 'Visitatore' : role === 'operator' ? 'Operatore' : 'Amministratore', { exact: true }).first().waitFor();
   await page.screenshot({ path: join(evidence, `UC-08_profile-${role}.png`), fullPage: true });
-  const hasProfileLink = async (href) => (await page.locator(`section.profile a[href="${href}"]`).count()) > 0;
-  if ((await hasProfileLink('/visits')) !== (role !== 'operator')) throw new Error(`Catalogo non coerente con il profilo ${role}.`);
+  const hasProfileLink = async (href) => (await page.locator(`nav.profile-destinations a[href="${href}"]`).count()) > 0;
+  if ((await hasProfileLink('/visits')) !== (role === 'visitor')) throw new Error(`Catalogo non coerente con il profilo ${role}.`);
   if ((await hasProfileLink('/account/bookings')) !== (role === 'visitor')) throw new Error(`Link prenotazioni non coerente con il profilo ${role}.`);
   if ((await hasProfileLink('/admin/check-in')) !== (role === 'operator' || role === 'admin')) throw new Error(`Link check-in non coerente con il profilo ${role}.`);
   if ((await hasProfileLink('/operator/availability')) !== (role === 'operator')) throw new Error(`Consultazione disponibilità non coerente con il profilo ${role}.`);
@@ -60,7 +60,13 @@ try {
   await operator.goto(`${base}/admin/check-in`); await operator.getByRole('heading', { name: 'Verifica QR' }).waitFor();
   await operator.getByRole('heading', { name: 'Ricerca manuale' }).waitFor();
   if (await operator.getByRole('button', { name: 'Annulla prenotazione' }).count()) throw new Error('OPERATOR vede l’annullamento prenotazione.');
-  await operator.goto(`${base}/operator/availability`); await operator.getByRole('heading', { name: 'Disponibilità visite' }).waitFor(); await operator.getByLabel('Giornata').waitFor(); await operator.screenshot({ path: join(evidence, 'UC-05_operator-availability.png'), fullPage: true });
+  await operator.goto(`${base}/operator/availability`); await operator.getByRole('heading', { name: 'Disponibilità visite' }).waitFor(); await operator.getByLabel('Giornata').waitFor();
+  await operator.getByLabel('Visita', { exact: true }).selectOption({ label: 'Il museo in famiglia' });
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' });
+  await operator.getByLabel('Giornata').fill(tomorrow);
+  await operator.locator('.operator-slot').first().waitFor();
+  if (await operator.getByRole('button', { name: /Crea|Salva|Archivia/ }).count()) throw new Error('La programmazione operativa deve essere in sola lettura.');
+  await operator.screenshot({ path: join(evidence, 'UC-05_operator-availability.png'), fullPage: true });
 
   const admin = await browser.newPage({ viewport: { width: 1365, height: 900 } }); admin.on('pageerror', (error) => errors.push(error.message)); await signIn(admin, 'admin');
   await verifyProfile(admin, 'admin');

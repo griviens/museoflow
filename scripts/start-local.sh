@@ -39,8 +39,6 @@ set_if_empty POSTGRES_DB museoflow
 set_if_empty APP_PORT 3000
 set_if_empty APP_ENV local
 set_if_empty SWAGGER_ENABLED true
-set_if_empty APP_ORIGIN "http://localhost:$(read_env_value APP_PORT)"
-set_if_empty COOKIE_SECURE false
 set_if_empty JWT_ACCESS_SECRET "$(random_secret)"
 set_if_empty QR_HMAC_SECRET "$(random_secret)"
 set_if_empty JWT_ISSUER museoflow
@@ -59,7 +57,9 @@ chmod 600 .env
 printf '\nAvvio MuseoFlow. Le credenziali locali vengono conservate in .env.\n\n'
 docker compose up --build -d --wait --wait-timeout 180
 docker compose run --rm backend npm run db:seed
+docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./museoflow-local-ca.crt
 
-printf '\nMuseoFlow è pronto su http://localhost:%s\n' "$(read_env_value APP_PORT)"
+printf '\nMuseoFlow è pronto su https://localhost:%s\n' "$(read_env_value APP_PORT)"
 scripts/show-local-credentials.sh
+printf 'CA HTTPS locale esportata in museoflow-local-ca.crt. Segui il README per renderla attendibile.\n'
 printf 'Le credenziali sono solo per sviluppo locale. Non condividerle e non usare questo setup in produzione.\n'

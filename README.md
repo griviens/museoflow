@@ -19,7 +19,7 @@ Dalla cartella del progetto esegui:
 Lo script fa automaticamente quanto segue:
 
 1. Crea `.env` dal modello se non esiste.
-2. Genera password casuali per PostgreSQL e chiavi JWT/QR. Gli account demo usano credenziali locali fisse indicate sotto.
+2. Genera password casuali per PostgreSQL e chiavi JWT/QR. Genera anche le password degli account demo.
 3. Conserva `.env` con permessi privati e senza aggiungerlo a Git.
 4. Costruisce e avvia frontend, backend e database con Docker Compose.
 5. Attende che i servizi risultino disponibili, applica le migration e importa il seed.
@@ -27,7 +27,7 @@ Lo script fa automaticamente quanto segue:
 
 Puoi rieseguire lo stesso comando in seguito per riavviare o aggiornare l’applicazione. I segreti PostgreSQL e JWT/QR casuali rimangono in `.env`. Le credenziali fisse sotto sono esclusivamente per lo sviluppo locale e non vanno riutilizzate in produzione o su sistemi esposti in rete.
 
-Il seed pubblica sei visite guidate con descrizioni in italiano e prepara fasce disponibili nei giorni successivi. Ogni visita ha un periodo di disponibilità e fasce associate alla singola visita, con durata calcolata dalla durata prevista. Il catalogo permette di scegliere data e numero di visitatori, vedere le fasce prenotabili e selezionare una fascia consigliata o un’altra disponibilità. In backoffice la visita selezionata può essere modificata, archiviata e programmata. Le fixture di collaudo riconosciute vengono archiviate, preservando prenotazioni e storico. Le password sono memorizzate con Argon2id.
+Il seed pubblica sei visite guidate con descrizioni in italiano e prepara fasce disponibili nei giorni successivi. Ogni visita ha un periodo di disponibilità e fasce associate alla singola visita, con durata calcolata dalla durata prevista. Il catalogo permette di scegliere data e numero di visitatori, vedere le fasce prenotabili e selezionare una fascia consigliata o un’altra disponibilità. In backoffice la visita selezionata può essere modificata, archiviata e programmata. Le password sono memorizzate con Argon2id.
 
 La dashboard amministrativa affianca agli indicatori grafici di distribuzione delle presenze, andamento giornaliero, confronto tra visite e fasce più occupate. L’intervallo temporale scelto determina tutti i grafici.
 
@@ -43,29 +43,52 @@ Questo comando elimina tutte le prenotazioni, gli ingressi, gli eventi e gli acc
 
 | Ruolo | Email | Password | Funzioni |
 |---|---|---|---|
-| ADMIN | `admin@localhost.it` | `MuseoFlowAdmin2026!` | Gestione visite e fasce, dashboard |
-| OPERATOR | `operator@localhost.it` | `MuseoFlowOperator2026!` | Consultazione fasce e gestione ingressi |
-| VISITOR | `visitor@localhost.it` | `MuseoFlowVisitor2026!` | Catalogo, prenotazioni e area personale |
+| ADMIN | `admin@localhost.it` | Generata al primo avvio | Gestione visite e fasce, dashboard |
+| OPERATOR | `operator@localhost.it` | Generata al primo avvio | Consultazione fasce e gestione ingressi |
+| VISITOR | `visitor@localhost.it` | Generata al primo avvio | Catalogo, prenotazioni e area personale |
 
-Queste sono credenziali demo fisse per l’uso locale. `scripts/start-local.sh` copia `.env.example` in `.env` se necessario e importa gli account tramite seed. Se `.env` esiste già, lo script conserva i valori presenti. Per riallineare gli account già presenti al database esegui `docker compose run --rm backend npm run db:seed`. Le credenziali sono solo per sviluppo, sono visibili in questo README e non vanno usate in produzione o su sistemi esposti in rete.
+Lo script genera le password mancanti nel file locale `.env`. Per rileggere le credenziali usa `./scripts/show-local-credentials.sh`. Le installazioni esistenti conservano la configurazione locale. Il seed popola il catalogo quando è vuoto e preserva le visite configurate.
 
 ## Indirizzi locali
 
 Lo script usa la porta 3000, salvo una diversa porta già presente nella configurazione `.env`.
 
-- Portale e catalogo — [http://localhost:3000](http://localhost:3000)
-- Visite guidate — [http://localhost:3000/visits](http://localhost:3000/visits)
-- Accesso e registrazione — [http://localhost:3000/auth](http://localhost:3000/auth)
-- Prenotazioni visitatore — [http://localhost:3000/account/bookings](http://localhost:3000/account/bookings)
-- Gestione catalogo — [http://localhost:3000/admin/catalog](http://localhost:3000/admin/catalog)
-- Verifica ingressi — [http://localhost:3000/admin/check-in](http://localhost:3000/admin/check-in)
-- Dashboard — [http://localhost:3000/admin/dashboard](http://localhost:3000/admin/dashboard)
+
+Caddy espone il frontend e le API sullo stesso indirizzo HTTPS. NestJS e PostgreSQL comunicano sulla rete privata di Compose. L’origine ammessa segue `APP_PORT` e il cookie di rinnovo usa l’attributo `Secure`.
+
+Lo script di avvio esporta la CA locale di Caddy in `museoflow-local-ca.crt`. Al primo avvio importala tra le autorità attendibili del sistema usato dal browser. Su macOS puoi importarla nel Portachiavi e abilitarne l’attendibilità per SSL. Verifica che il certificato provenga dal container locale prima di considerarlo attendibile.
+
+Per riesportare la CA e verificare la connessione TLS usa i comandi seguenti.
+
+```bash
+docker compose cp gateway:/data/caddy/pki/authorities/local/root.crt ./museoflow-local-ca.crt
+curl --cacert ./museoflow-local-ca.crt https://localhost:3000/api/v1/health/ready
+```
+
+Per eseguire le prove HTTP e il confronto con Swagger live con questa CA, imposta:
+
+```bash
+export SSL_CERT_FILE="$PWD/museoflow-local-ca.crt"
+export NODE_EXTRA_CA_CERTS="$SSL_CERT_FILE"
+export APP_ORIGIN=https://localhost:3000
+export BASE_URL="$APP_ORIGIN"
+```
+
+Il volume `gateway_data` conserva la CA tra gli avvii. Se viene rimosso, occorre importare il nuovo certificato. Per un deployment pubblico usa un dominio, un certificato attendibile e un’origine backend corrispondente al dominio.
+
+- Portale e catalogo — [https://localhost:3000](https://localhost:3000)
+- Visite guidate — [https://localhost:3000/visits](https://localhost:3000/visits)
+- Accesso e registrazione — [https://localhost:3000/auth](https://localhost:3000/auth)
+- Prenotazioni visitatore — [https://localhost:3000/account/bookings](https://localhost:3000/account/bookings)
+- Gestione catalogo — [https://localhost:3000/admin/catalog](https://localhost:3000/admin/catalog)
+- Verifica ingressi — [https://localhost:3000/admin/check-in](https://localhost:3000/admin/check-in)
+- Dashboard — [https://localhost:3000/admin/dashboard](https://localhost:3000/admin/dashboard)
 
 ### Healthcheck e documentazione API
 
-- Healthcheck — [http://localhost:3000/api/v1/health/ready](http://localhost:3000/api/v1/health/ready)
-- Swagger UI — [http://localhost:3000/api/v1/docs/](http://localhost:3000/api/v1/docs/)
-- OpenAPI JSON — [http://localhost:3000/api/v1/docs/openapi.json](http://localhost:3000/api/v1/docs/openapi.json)
+- Healthcheck — [https://localhost:3000/api/v1/health/ready](https://localhost:3000/api/v1/health/ready)
+- Swagger UI — [https://localhost:3000/api/v1/docs/](https://localhost:3000/api/v1/docs/)
+- OpenAPI JSON — [https://localhost:3000/api/v1/docs/openapi.json](https://localhost:3000/api/v1/docs/openapi.json)
 
 ## Arresto
 
@@ -88,12 +111,12 @@ La rimozione del volume è irreversibile. Le password rimangono nel file `.env` 
 Dopo l’avvio puoi verificare servizi, API e flussi con:
 
 ```bash
-python3 scripts/smoke_bootstrap.py http://localhost:3000
-python3 scripts/smoke_identity.py http://localhost:3000
-python3 scripts/smoke_catalog.py http://localhost:3000
-python3 scripts/smoke_bookings.py http://localhost:3000
-python3 scripts/smoke_checkin.py http://localhost:3000
-python3 scripts/smoke_inc05.py http://localhost:3000
+python3 scripts/smoke_bootstrap.py https://localhost:3000
+python3 scripts/smoke_identity.py https://localhost:3000
+python3 scripts/smoke_catalog.py https://localhost:3000
+python3 scripts/smoke_bookings.py https://localhost:3000
+python3 scripts/smoke_checkin.py https://localhost:3000
+python3 scripts/smoke_inc05.py https://localhost:3000
 npm run verify:contracts:live
 ```
 

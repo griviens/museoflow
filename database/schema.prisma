@@ -15,7 +15,7 @@ model User {
   role          String         @db.VarChar(12)
   isActive      Boolean        @default(true) @map("is_active")
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   authSessions  AuthSession[]  @relation("auth_sessions_user_id")
   bookings      Booking[]      @relation("bookings_visitor_user_id")
   checkIns      CheckIn[]      @relation("check_ins_operator_user_id")
@@ -48,7 +48,7 @@ model VisitType {
   availabilityEndDate DateTime   @map("availability_end_date") @db.Timestamptz(3)
   status          String      @default("DRAFT") @db.VarChar(12)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   slots           VisitSlot[] @relation("visit_slots_visit_type_id")
 
   @@map("visit_types")
@@ -62,7 +62,7 @@ model VisitSlot {
   capacity    Int
   status      String    @default("OPEN") @db.VarChar(12)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   visitType   VisitType @relation("visit_slots_visit_type_id", fields: [visitTypeId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   bookings    Booking[] @relation("bookings_slot_id")
 
@@ -79,7 +79,7 @@ model Booking {
   participants  Int
   status        String         @default("CONFIRMED") @db.VarChar(12)
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   cancelledAt   DateTime?      @map("cancelled_at") @db.Timestamptz(6)
   checkedInAt   DateTime?      @map("checked_in_at") @db.Timestamptz(6)
   visitorUser   User           @relation("bookings_visitor_user_id", fields: [visitorUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -122,7 +122,7 @@ model RefreshTokenHistory {
   id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   sessionId String      @map("session_id") @db.Uuid
   tokenHash String      @unique @map("token_hash") @db.Char(64)
-  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  rotatedAt DateTime    @default(now()) @map("rotated_at") @db.Timestamptz(6)
   session   AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([sessionId], map: "refresh_token_history_session_idx")

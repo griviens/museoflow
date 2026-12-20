@@ -45,6 +45,8 @@ status, auth, first_cookie = call('/api/v1/auth/login', 'POST', {'email': email,
 require(status, 200, 'login')
 assert auth['expiresIn'] == 900 and auth['tokenType'] == 'Bearer'
 assert 'HttpOnly' in first_cookie and 'SameSite=Lax' in first_cookie and 'Path=/api/v1/auth' in first_cookie
+if base.startswith('https://'):
+    assert 'secure' in {attribute.strip().lower() for attribute in first_cookie.split(';')[1:]}
 first_cookie = first_cookie.split(';', 1)[0]
 status, me, _ = call('/api/v1/auth/me', headers={'Authorization': f"Bearer {auth['accessToken']}"})
 require(status, 200, 'profilo autenticato')

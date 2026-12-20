@@ -54,7 +54,7 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths).toHaveProperty('/me/bookings/{id}/cancel');
     expect(body.servers).toEqual([{ url: '/api/v1' }]);
     expect(body.openapi).toBe('3.0.3');
-    expect(body.info.version).toBe('1.5.1');
+    expect(body.info.version).toBe('1.5.2');
     const operation = body.paths['/health/ready'].get;
     const expected = baseline.paths['/health/ready'].get;
     expect(operation.operationId).toBe(expected.operationId);
@@ -108,7 +108,7 @@ describe('Bootstrap e incremento 2 · health, catalogo e Swagger', () => {
     expect(body.paths['/admin/slots'].post.requestBody.content['application/json'].schema.$ref).toBe('#/components/schemas/CreateSlotRequest');
     expect(body.paths['/admin/slots'].post.responses['201'].content['application/json'].schema.$ref).toBe('#/components/schemas/SlotAdmin');
     expect(body.paths['/public/visits'].get.security).toEqual([]);
-    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants']);
+    expect(body.paths['/public/visits/{id}/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['date','id','participants','preferredTime']);
     expect(body.paths['/public/visits/{id}/slots'].get.parameters.filter((item: { name: string }) => item.name !== 'id').every((item: { required: boolean }) => item.required === false)).toBe(true);
     expect(body.paths['/admin/slots'].get.parameters.map((item: { name: string }) => item.name).sort()).toEqual(['from','to','visitTypeId']);
     expect(body.paths['/admin/slots'].get.parameters.every((item: { required: boolean }) => item.required === false)).toBe(true);

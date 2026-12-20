@@ -62,7 +62,8 @@ describe('Incremento 5 · Smart Booking e dashboard', () => {
     const second = await request(app.getHttpServer()).get(url).expect(200);
     expect(first.body.map((item: { id: string }) => item.id)).toEqual([aId, bId, cId]);
     expect(second.body.map((item: { id: string }) => item.id)).toEqual(first.body.map((item: { id: string }) => item.id));
-    await request(app.getHttpServer()).get(`${url}&preferredTime=12%3A45`).expect(400);
+    await request(app.getHttpServer()).get(`${url}&preferredTime=12%3A45`).expect(200);
+    await request(app.getHttpServer()).get(`${url}&preferredTime=24%3A00`).expect(400);
   });
 
   it('TA-02: mostra disponibilità senza filtri prima della selezione del gruppo', async () => {

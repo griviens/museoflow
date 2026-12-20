@@ -24,6 +24,7 @@ export class CheckInService {
     }
     const where: Prisma.BookingWhereInput = {
       status: query.status,
+      slotId: query.slotId,
       referenceCode: query.reference ? { contains: query.reference, mode: 'insensitive' } : undefined,
       slot: startsAt ? { is: { startsAt } } : undefined,
     };

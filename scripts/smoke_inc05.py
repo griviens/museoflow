@@ -49,7 +49,7 @@ stamp = secrets.token_hex(5)
 admin = call('/auth/login', 'POST', {'email': env['ADMIN_EMAIL'], 'password': env['ADMIN_PASSWORD']})
 admin_token = admin['accessToken']
 date = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).date().isoformat()
-visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin_token, 201)
+visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin_token, 201)
 early = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '09:00'), 'capacity': 10}, admin_token, 201)
 late = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '15:00'), 'capacity': 10}, admin_token, 201)
 call(f"/admin/visits/{visit['id']}", 'PATCH', {'status': 'PUBLISHED'}, admin_token)
@@ -62,6 +62,14 @@ booking = call('/me/bookings', 'POST', {'slotId': early['id'], 'participants': 2
 available = call(f"/public/visits/{visit['id']}/slots?{urlencode({'date': date, 'participants': 2, 'preferredTime': '15:00'})}")
 assert len(available) == 2 and available[0]['id'] == late['id'] and available[0]['isRecommended'] is True
 call(f"/me/bookings/{booking['id']}/cancel", 'POST', token=visitor['accessToken'])
+
+# With equal occupancy, the preference changes the winner. Without it, start time wins.
+for preference, expected in [('15:00', late), ('09:00', early), ('', early)]:
+    filters = {'date': date, 'participants': 2}
+    if preference:
+        filters['preferredTime'] = preference
+    result = call(f"/public/visits/{visit['id']}/slots?{urlencode(filters)}")
+    assert result[0]['id'] == expected['id']
 
 dashboard = call(f"/admin/dashboard?{urlencode({'from': date, 'to': date})}", token=admin_token)
 fixture_slots = [slot for slot in dashboard['slots'] if slot['slotId'] in {early['id'], late['id']}]

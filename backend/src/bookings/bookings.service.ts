@@ -26,12 +26,14 @@ export class BookingsService {
     const referenceCode = `MF-${String(now.getUTCFullYear()).slice(-2)}-${randomBytes(8).toString('hex').toUpperCase()}`;
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Same lock as SlotsService.update; capacity writes and bookings serialize on this row.
+        // Match the visit-then-slot order used by calendar updates.
+        await tx.$queryRaw`SELECT id FROM visit_types WHERE id = (SELECT visit_type_id FROM visit_slots WHERE id = ${dto.slotId}::uuid) FOR UPDATE`;
         const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM visit_slots WHERE id = ${dto.slotId}::uuid FOR UPDATE`;
         if (!locked.length) throw new NotFoundException();
         const slot = await tx.visitSlot.findUnique({ where: { id: dto.slotId }, include: { visitType: true } });
         if (!slot) throw new NotFoundException();
-        if (slot.status !== 'OPEN' || slot.visitType.status !== 'PUBLISHED' || slot.startsAt <= now) throw new ConflictException('La fascia non è prenotabile');
+        if (slot.status !== 'OPEN' || slot.visitType.status !== 'PUBLISHED' || slot.startsAt <= new Date() ||
+          slot.startsAt < slot.visitType.availabilityStartDate || slot.endsAt > slot.visitType.availabilityEndDate) throw new ConflictException('La fascia non è prenotabile');
         const occupied = await tx.booking.aggregate({ where: { slotId: slot.id, status: { in: OCCUPYING_STATUSES } }, _sum: { participants: true } });
         const reservedSeats = occupied._sum.participants ?? 0;
         if (slot.capacity - reservedSeats < dto.participants) throw new ConflictException('Posti insufficienti per i partecipanti richiesti');

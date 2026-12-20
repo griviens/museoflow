@@ -26,9 +26,25 @@ function DailyTrend({ trend, days }: { trend: DailyPoint[]; days: string[] }) {
   return <div className="daily-chart" role="img" aria-label="Andamento giornaliero dei partecipanti prenotati e degli ingressi registrati">{values.map((item) => <div className="day-column" key={item.day} title={`${dateLabel(item.day, { dateStyle: 'full' })}: ${item.reserved} prenotati, ${item.checkedIn} ingressi`}><div className="day-bars"><span className="day-reserved" style={{ height: `${Math.max(item.reserved ? 5 : 0, item.reserved / max * 100)}%` }} /><span className="day-checkin" style={{ height: `${Math.max(item.checkedIn ? 5 : 0, item.checkedIn / max * 100)}%` }} /></div><small>{dateLabel(item.day)}</small></div>)}</div>;
 }
 function VisitComparison({ visits }: { visits: VisitDistribution[] }) {
-  const ranked = [...visits].sort((a, b) => b.reservedParticipants - a.reservedParticipants || a.visitTitle.localeCompare(b.visitTitle, 'it'));
-  const max = Math.max(1, ...ranked.map((visit) => visit.reservedParticipants));
-  return ranked.length ? <div className="visit-chart">{ranked.map((visit) => <div className="visit-chart-row" key={visit.visitTypeId}><div className="visit-chart-label"><strong>{visit.visitTitle}</strong><span>{visit.reservedParticipants} partecipanti prenotati</span></div><div className="compare-track" role="img" aria-label={`${visit.visitTitle}: ${visit.reservedParticipants} partecipanti prenotati`}><span className="compare-reserved" style={{ width: `${visit.reservedParticipants / max * 100}%` }} /></div></div>)}</div> : <p className="chart-empty">Nessun dato per visita nel periodo selezionato.</p>;
+  const booked = visits.filter((visit) => visit.reservedParticipants > 0);
+  const total = booked.reduce((sum, visit) => sum + visit.reservedParticipants, 0);
+  if (!total) return <p className="chart-empty">Nessun partecipante prenotato nel periodo.</p>;
+  let end = 0;
+  const segments = booked.map((visit, index) => {
+    const color = `hsl(${(158 + index * 137.5) % 360} 43% 42%)`;
+    const start = end;
+    const share = visit.reservedParticipants / total;
+    end += share * 100;
+    return { ...visit, color, start, end, share };
+  });
+  const gradient = segments.map(({ color, start, end }) => `${color} ${start}% ${end}%`).join(', ');
+  return <div className="donut-layout">
+    <div className="donut" role="img" aria-label="Distribuzione dei partecipanti prenotati per visita" style={{ background: `conic-gradient(${gradient})` }} />
+    <ul className="chart-legend">{segments.map(({ visitTypeId, visitTitle, color, share, reservedParticipants }) =>
+      <li key={visitTypeId}><span className="legend-dot" style={{ background: color }} />{visitTitle}
+        <strong>{count.format(reservedParticipants)} · {percent.format(share)}</strong></li>
+    )}</ul>
+  </div>;
 }
 function SlotRanking({ slots, visits }: { slots: SlotOccupancy[]; visits: VisitDistribution[] }) {
   const top = [...slots].filter((slot) => slot.capacity > 0).sort((a, b) => b.occupancyRate - a.occupancyRate || a.startsAt.localeCompare(b.startsAt)).slice(0, 6);

@@ -50,7 +50,7 @@ for old_visit in expect('/api/v1/public/visits', 200)['items']:
             expect(f"/api/v1/admin/slots/{old_slot['id']}", 200, 'PATCH', {'status': 'CANCELLED'}, admin)
         expect(f"/api/v1/admin/visits/{old_visit['id']}", 200, 'PATCH', {'status': 'ARCHIVED'}, admin)
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin)
 visit_id = visit['id']
 local_start = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).replace(hour=13, minute=20, second=0, microsecond=0)
 start_utc = local_start.astimezone(ZoneInfo('UTC')).isoformat().replace('+00:00', 'Z')

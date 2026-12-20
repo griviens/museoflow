@@ -4,8 +4,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function setup(app: INestApplication) {
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
-  const config = new DocumentBuilder().setTitle('MuseoFlow REST API').setVersion('1.5.1')
-    .setDescription('API MuseoFlow v1.5.1. Le 25 operazioni attive sono documentate secondo il contratto versionato; API-005 e API-006 sono ritirate.')
+  const config = new DocumentBuilder().setTitle('MuseoFlow REST API').setVersion('1.5.2')
+    .setDescription('API MuseoFlow v1.5.2. Le 25 operazioni attive sono documentate secondo il contratto versionato; API-005 e API-006 sono ritirate.')
     .addServer('/api/v1')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearerAuth')
     .addCookieAuth('mf_refresh', { type: 'apiKey', in: 'cookie' }, 'refreshCookie')

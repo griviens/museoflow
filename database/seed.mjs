@@ -104,25 +104,16 @@ async function applySeed(db) {
     }
   }
 
-  // Archivia solo fixture note dei collaudi precedenti. Prenotazioni e storico restano intatti.
-  const legacyDemoTitles = ['Smoke %', 'UI %', 'Collaudo Incremento %', 'Visita di prova Smart Booking'];
-  for (const title of legacyDemoTitles) {
-    await db.visitType.updateMany({
-      where: { title: { startsWith: title.endsWith('%') ? title.slice(0, -1) : title }, status: 'PUBLISHED' },
-      data: { status: 'ARCHIVED' },
-    });
-  }
-
+  // Populate an empty catalog only. Normal startup preserves admin changes.
+  await db.$executeRaw`LOCK TABLE visit_types IN SHARE ROW EXCLUSIVE MODE`;
+  if (await db.visitType.count()) return;
   const visits = [];
-  const availabilityStartDate = new Date(`${futureRomeDate(1)}T00:00:00.000Z`);
-  const endExclusive = futureRomeDate(13);
-  const availabilityEndDate = new Date(`${endExclusive}T00:00:00.000Z`);
+  const availabilityStartDate = romeLocalDateTimeToUtc(futureRomeDate(1), 0, 0);
+  const availabilityEndDate = romeLocalDateTimeToUtc(futureRomeDate(13), 0, 0);
   for (const visit of guidedVisits) {
-    const existing = await db.visitType.findFirst({ where: { title: visit.title } });
-    const saved = existing
-      ? await db.visitType.update({ where: { id: existing.id }, data: { ...visit, availabilityStartDate, availabilityEndDate, status: 'PUBLISHED' } })
-      : await db.visitType.create({ data: { ...visit, availabilityStartDate, availabilityEndDate, status: 'PUBLISHED' } });
-    visits.push(saved);
+    visits.push(await db.visitType.create({
+      data: { ...visit, availabilityStartDate, availabilityEndDate, status: 'PUBLISHED' },
+    }));
   }
 
   let createdSlots = 0;
@@ -168,6 +159,6 @@ try {
       await applySeed(db);
     }, { timeout: 60_000 });
   } else {
-    await applySeed(prisma);
+    await prisma.$transaction(applySeed, { timeout: 60_000 });
   }
 } finally { await prisma.$disconnect(); }

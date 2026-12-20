@@ -1,12 +1,12 @@
 digraph G {rankdir=TB; graph [bgcolor="white",pad="0.20",nodesep="0.36",ranksep="0.62",fontname="Carlito",fontsize=15,labeljust=l]; node [fontname="Carlito",fontsize=11,color="#64748b",fontcolor="#172638",style="rounded,filled",fillcolor="#f7f9fc",shape=box,penwidth=1.1,margin="0.15,0.10"]; edge [fontname="Carlito",fontsize=10,color="#64748b",fontcolor="#475569",arrowsize=0.7];node [shape=box]; start [shape=circle,style=filled,fillcolor="#203448",label="",width=.18]; done [shape=doublecircle,style=filled,fillcolor="#203448",label="",width=.20];
 period[label="Scegliere intervallo
-(data inizio/fine)",shape=box];
+(data inizio/fine) e visita facoltativa",shape=box];
 dates[label="Intervallo valido?",shape=diamond,fillcolor="#fff7e6",color="#c7a46d",fontsize=10];
 load[label="Leggere fasce,
 prenotazioni e ingressi",shape=box];
 compute[label="Calcolare KPI
 e occupazione per fascia",shape=box];
-display[label="Mostrare dashboard
+display[label="Mostrare KPI, torta, andamento e barre
 (valori 0 se dati assenti)",shape=box];
 error[label="Segnalare intervallo non valido",shape=box,fillcolor="#ffece8"];
 start -> period;

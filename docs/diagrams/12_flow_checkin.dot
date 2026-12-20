@@ -12,7 +12,8 @@ commit[label="Transazione: blocca booking,
 rivalida e registra check-in",shape=box];
 ok[label="Registrazione effettuata",shape=box];
 ko[label="Accesso non registrato",shape=box,fillcolor="#ffece8"];
-start -> method;
+consult[label="Consultare visita, fasce e occupazione"];
+start -> consult; consult -> method;
 method -> resolve;
 resolve -> valid;
 valid -> show[label="Sì"];

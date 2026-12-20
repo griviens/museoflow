@@ -24,6 +24,8 @@ Esecuzione del 17/12/2026 sul Compose locale, usando dati sintetici. Gli esiti d
 | TA-18 | Utente autenticato / Admin | RF-10, RF-23–24, UC-08 | JWT assente/scaduto, account inattivo, sessione revocata. | 401/403 secondo contratto, refresh non riattiva sessioni revocate. | Casi coperti dai test auth e dalle chiamate HTTP di identity. | Superato — `smoke_identity.py`, `auth.integration.spec.ts`. |
 | TA-19 | Operatore | RF-14–16, RF-22, UC-05 | Riutilizzo QR già consumato e prenotazione annullata. | Secondo check-in rifiutato; nessun ingresso duplicato. | QR consumato rifiutato e singolo check-in anche concorrente. | Superato — `smoke_checkin.py`, `check-in.integration.spec.ts`; `UC-05_checkin-confirmed.png`. |
 
+| TA-20 | OPERATOR / ADMIN / VISITOR | RF-27, UC-05 | Consultazione operativa con le visite demo. | Personale abilitato alla lettura. I comandi di modifica sono riservati ad ADMIN. | Selezione visita e giorno, capienza, posti impegnati, residui e occupazione in sola lettura. | Superato — `catalog.integration.spec.ts`, `e2e_role_navigation.mjs`, `UC-05_operator-availability.png`. |
+
 ## Limiti della misura
 
 TA-13 è validato nei test backend con tempo controllato, non mediante attesa reale sul browser. `smoke_bootstrap.py` controlla UI, readiness e Swagger. Le verifiche browser sono Playwright su Chrome headless, non sessione interattiva dell’in-app browser. Nessuna migration è stata aggiunta in questo incremento.

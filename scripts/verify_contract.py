@@ -33,7 +33,7 @@ for api_id, expected_roles in {
 }.items():
     assert by_id.get(api_id, {}).get('x-required-roles') == expected_roles, f'Ruoli OpenAPI incongruenti: {api_id}'
 assert api['openapi'] == '3.0.3', 'Versione OpenAPI inattesa'
-assert api['info']['version'] == '1.5.1', 'Versione API inattesa'
+assert api['info']['version'] == '1.5.2', 'Versione API inattesa'
 known = set(api.get('components', {}).get('schemas', {}))
 def walk(obj):
     if isinstance(obj, dict):

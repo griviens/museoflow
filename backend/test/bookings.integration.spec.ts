@@ -15,7 +15,7 @@ const slotId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de003';
 const bookingId = 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de005';
 
 function makeDb() {
-  const slots = [{ id: slotId, visitTypeId: 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de001', startsAt: new Date(Date.now() + 86_400_000), endsAt: new Date(Date.now() + 90_000_000), capacity: 2, status: 'OPEN', visitType: { title: 'Percorso', status: 'PUBLISHED' } }];
+  const slots = [{ id: slotId, visitTypeId: 'c0d4863f-b0a2-4c0d-9f4e-35a29f4de001', startsAt: new Date(Date.now() + 86_400_000), endsAt: new Date(Date.now() + 90_000_000), capacity: 2, status: 'OPEN', visitType: { title: 'Percorso', status: 'PUBLISHED', availabilityStartDate: new Date(0), availabilityEndDate: new Date(Date.now() + 172_800_000) } }];
   const bookings: any[] = []; const events: any[] = []; let sequence = 10;
   const matchWhere = (row: any, where: any) => {
     if (where.visitorUserId && row.visitorUserId !== where.visitorUserId) return false;

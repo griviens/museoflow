@@ -47,7 +47,7 @@ def call(path, method='GET', payload=None, token=None, expected=200):
 login = call('/api/v1/auth/login', 'POST', {'email': email, 'password': password})
 token = login['accessToken']
 stamp = datetime.now().strftime('%Y%m%d%H%M%S')
-visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, token, 201)
+visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, token, 201)
 visit_id = visit['id']
 assert visit['status'] == 'DRAFT'
 assert all(item['id'] != visit_id for item in call('/api/v1/public/visits')['items'])
@@ -64,6 +64,12 @@ listed = call('/api/v1/admin/slots?' + urlencode({'from': day, 'to': day}), toke
 assert any(item['id'] == slot['id'] for item in listed)
 available = call(f'/api/v1/public/visits/{visit_id}/slots?' + urlencode({'date': day, 'participants': 2}))
 assert len(available) == 1 and available[0]['remainingSeats'] == 8 and available[0]['isRecommended'] is True
+# Both exact boundaries are valid and narrowing the range over an existing slot fails.
+call(f'/api/v1/admin/visits/{visit_id}', 'PATCH',
+     {'availableFrom': slot['startsAt'], 'availableUntil': slot['endsAt']}, token)
+call('/api/v1/admin/slots', 'POST',
+     {'visitTypeId': visit_id, 'startsAt': slot['endsAt'], 'capacity': 8}, token, 400)
+call(f'/api/v1/admin/visits/{visit_id}', 'PATCH', {'availableUntil': slot['startsAt']}, token, 400)
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'CLOSED'}, token)
 assert slot['status'] == 'CLOSED'
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'OPEN'}, token)

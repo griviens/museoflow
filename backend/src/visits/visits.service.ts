@@ -78,9 +78,9 @@ export class VisitsService {
       const availabilityEndDate = dto.availableUntil ? new Date(dto.availableUntil) : current.availabilityEndDate;
       if (dto.availableFrom !== undefined || dto.availableUntil !== undefined) {
         assertDateRange(availabilityStartDate.toISOString(), availabilityEndDate.toISOString());
-        const slots = await tx.visitSlot.findMany({ where: { visitTypeId: id, startsAt: { gt: new Date() } }, select: { startsAt: true, endsAt: true } });
+        const slots = await tx.visitSlot.findMany({ where: { visitTypeId: id }, select: { startsAt: true, endsAt: true } });
         if (slots.some((slot) => slot.startsAt < availabilityStartDate || slot.endsAt > availabilityEndDate)) {
-          throw new ConflictException('Il range deve includere integralmente tutte le fasce future già configurate');
+          throw new ConflictException('Il range deve includere integralmente tutte le fasce già configurate');
         }
       }
 

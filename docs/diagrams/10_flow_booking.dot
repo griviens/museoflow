@@ -6,7 +6,7 @@ attiva?",shape=diamond,fillcolor="#fff7e6",color="#c7a46d",fontsize=10];
 auth[label="Accedere al portale",shape=box];
 choose[label="Selezionare fascia e
 numero partecipanti",shape=box];
-available[label="Verifica atomica: slot OPEN,
+available[label="Verifica atomica: slot OPEN nel periodo,
 visita PUBLISHED, capienza",shape=diamond,fillcolor="#fff7e6",color="#c7a46d",fontsize=10];
 save[label="Creare booking CONFIRMED
 e evento BOOKING_CREATED",shape=box];

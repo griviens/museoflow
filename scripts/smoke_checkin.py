@@ -41,7 +41,7 @@ def expect(path, wanted, method='GET', payload=None, token=None):
 
 admin = expect('/api/v1/auth/login', 200, 'POST', {'email': secret('ADMIN_EMAIL'), 'password': secret('ADMIN_PASSWORD')})['accessToken']
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45, 'availabilityStartDate': '2026-01-01', 'availabilityEndDate': '2028-12-31'}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin)
 def make_slot(days=0):
     local = datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=days, minutes=15)
     local = local.replace(second=0, microsecond=0)

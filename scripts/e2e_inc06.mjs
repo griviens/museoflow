@@ -24,6 +24,8 @@ try {
   await page.getByLabel('Durata (minuti)').fill('45'); await page.getByRole('button', { name: 'Crea bozza' }).click();
   await page.getByText(title, { exact: true }).waitFor();
   await page.getByLabel('Dal', { exact: true }).fill(dateText); await page.getByLabel('Al', { exact: true }).fill(dateText);
+  await page.getByRole('button', { name: 'Salva modifiche' }).click();
+  await page.getByText('Visita aggiornata.').waitFor();
   await page.getByLabel('Data e ora (Europa/Roma)').fill(timeText); await page.getByLabel('Capienza').fill('12');
   await page.getByRole('button', { name: 'Crea fascia' }).click(); await page.getByText('Fascia creata, durata 45 minuti.').waitFor();
   const slot = page.locator('.admin-row').filter({ hasText: 'capienza 12' }); await slot.first().waitFor();
