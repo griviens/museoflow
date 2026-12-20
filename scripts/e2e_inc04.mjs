@@ -26,8 +26,10 @@ const slot = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsA
 await call(`/admin/visits/${visit.id}`, 'PATCH', { status: 'PUBLISHED' }, admin.accessToken);
 const booking = await call('/me/bookings', 'POST', { slotId: slot.id, participants: 2 }, visitor.accessToken);
 const qr = await call(`/me/bookings/${booking.id}/qr`, 'GET', undefined, visitor.accessToken);
-const evidence = join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
+  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
+] : [], executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const errors = [];
 try {
   const visitorPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); visitorPage.on('pageerror', (error) => errors.push(error.message));

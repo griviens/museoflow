@@ -38,8 +38,10 @@ const checkedInBooking = await call('/me/bookings', 'POST', { slotId: todaySlot.
 await call('/admin/check-ins', 'POST', { method: 'MANUAL', bookingId: checkedInBooking.id }, admin.accessToken);
 const today = dateOffset(0);
 
-const evidence = join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
+  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
+] : [], executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const errors = [];
 try {
   const publicPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); publicPage.on('pageerror', (error) => errors.push(error.message));

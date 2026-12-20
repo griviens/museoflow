@@ -11,8 +11,10 @@ const date = new Date(Date.now() + 15 * 86400000);
 const dateText = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const timeText = `${dateText}T11:00`;
 const title = `Visita di collaudo ${randomBytes(3).toString('hex')}`;
-const evidence = join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
+  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
+] : [], executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }); page.on('pageerror', (error) => errors.push(error.message));

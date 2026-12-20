@@ -29,3 +29,5 @@ Esecuzione del 17/12/2026 sul Compose locale, usando dati sintetici. Gli esiti d
 ## Limiti della misura
 
 TA-13 è validato nei test backend con tempo controllato, non mediante attesa reale sul browser. `smoke_bootstrap.py` controlla UI, readiness e Swagger. Le verifiche browser sono Playwright su Chrome headless, non sessione interattiva dell’in-app browser. Nessuna migration è stata aggiunta in questo incremento.
+
+Per la regressione HTTPS del 20 dicembre 2026 si veda il [rapporto di collaudo](collaudo-https-2026-12-20.md).

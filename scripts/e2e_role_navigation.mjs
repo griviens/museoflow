@@ -7,8 +7,10 @@ const envText = await readFile(join(root, '.env'), 'utf8');
 const env = Object.fromEntries(envText.split(/\r?\n/).filter((line) => line && !line.trim().startsWith('#') && line.includes('=')).map((line) => { const i = line.indexOf('='); return [line.slice(0, i).trim(), line.slice(i + 1).trim().replace(/^['"]|['"]$/g, '')]; }));
 const base = process.env.BASE_URL ?? `http://localhost:${env.APP_PORT || 3000}`;
 const chromiumPath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({ headless: true, executablePath: chromiumPath });
-const evidence = join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
+const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
+  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
+] : [], executablePath: chromiumPath });
+const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
 const errors = [];
 async function expectLink(page, href, visible) {
   const link = page.locator(`nav a[href="${href}"]`);

@@ -1,4 +1,6 @@
-# Istruzioni per Codex – MuseoFlow
+# MuseoFlow
+
+Il presente documento definisce le direttive tecniche, metodologiche e qualitative adottate durante lo **sviluppo assistito da agenti di coding** del prototipo MuseoFlow.
 
 ## Documentazione di riferimento
 
