@@ -74,7 +74,7 @@ La suddivisione del backend per domini funzionali favorisce coesione interna e r
 
 Un’architettura a microservizi permetterebbe di scalare in modo indipendente i componenti soggetti a carichi differenti, organizzare rilasci autonomi e circoscrivere l’impatto di alcuni malfunzionamenti. Richiederebbe tuttavia una maggiore complessità di distribuzione e osservabilità, oltre alla gestione delle comunicazioni e della consistenza dei dati tra servizi. Per il contesto analizzato, caratterizzato da volumi ipotizzati contenuti e dall’assenza di esigenze di scalabilità selettiva o rilascio indipendente, questi benefici non giustificano l’adozione immediata di tale modello. La struttura modulare mantiene aperta questa possibilità qualora crescano i carichi, le integrazioni o l’articolazione delle responsabilità applicative.
 
-![ARC-02 — Figura ARC-02 – Deployment Diagram: quattro container, gateway HTTPS e rete privata.](../../../../MuseoFlow_Specifiche_Allineate/docs/diagrams/03_deployment.png)
+![ARC-02 — Figura ARC-02 – Deployment Diagram: quattro container, gateway HTTPS e rete privata.](../diagrams/03_deployment.png)
 
 Figura ARC-02 – Deployment Diagram: quattro container, gateway HTTPS e rete privata.
 
@@ -225,7 +225,7 @@ I Sequence Diagram specificano l’ordine delle chiamate e i confini transaziona
 
 SEQ-01 supporta UC-08 e descrive il rinnovo dell’autenticazione. Il backend verifica Origin e cookie, calcola l’hash e acquisisce un lock sulla sessione corrente. Se valida, storicizza l’hash precedente, ruota token e scadenza in transazione e rilascia un nuovo access JWT. Se l’hash è già nello storico, revoca la sessione e rifiuta il rinnovo.
 
-![SEQ-01 — Figura SEQ-01 – Rinnovo dell’access JWT e rotazione del refresh token opaco.](../../../../MuseoFlow_Specifiche_Allineate/docs/diagrams/15_seq_refresh.png)
+![SEQ-01 — Figura SEQ-01 – Rinnovo dell’access JWT e rotazione del refresh token opaco.](../diagrams/15_seq_refresh.png)
 
 Figura SEQ-01 – Rinnovo dell’access JWT e rotazione del refresh token opaco.
 
@@ -233,7 +233,7 @@ Figura SEQ-01 – Rinnovo dell’access JWT e rotazione del refresh token opaco.
 
 SEQ-02 supporta UC-02. La transazione acquisisce il lock sulla visita e poi sulla fascia, calcola i posti impegnati e salva la prenotazione solo se residuano i posti richiesti. Le richieste concorrenti non possono superare la capienza.
 
-![SEQ-02 — Figura SEQ-02 – Creazione atomica della prenotazione.](../../../../MuseoFlow_Specifiche_Allineate/docs/diagrams/16_seq_booking.png)
+![SEQ-02 — Figura SEQ-02 – Creazione atomica della prenotazione.](../diagrams/16_seq_booking.png)
 
 Figura SEQ-02 – Creazione atomica della prenotazione.
 
@@ -241,7 +241,7 @@ Figura SEQ-02 – Creazione atomica della prenotazione.
 
 SEQ-03 supporta UC-05 illustrando il percorso con QR: il backend ne verifica la validità prima che l’operatore confermi l’ingresso e ripete i controlli in transazione (lock della fascia e poi della prenotazione). La finestra è da 30 minuti prima dell’inizio fino al termine incluso. Nel percorso manuale la prenotazione è individuata tramite API-017, mentre la registrazione atomica avviene attraverso la medesima API-020.
 
-![SEQ-03 — Figura SEQ-03 – Check-in atomico con controllo del QR.](../../../../MuseoFlow_Specifiche_Allineate/docs/diagrams/17_seq_checkin.png)
+![SEQ-03 — Figura SEQ-03 – Check-in atomico con controllo del QR.](../diagrams/17_seq_checkin.png)
 
 Figura SEQ-03 – Check-in atomico con controllo del QR.
 
