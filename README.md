@@ -144,7 +144,7 @@ npm run test:ui:navigation
 
 Le evidenze screenshot sono catalogate in `docs/evidence/evidence-index.md`; la matrice di test è in `docs/evidence/ta-execution-matrix.md`.
 
-Il [documento di collaudo](docs/specs/MuseoFlow_Collaudo_1.3.docx) raccoglie i test eseguiti, la tracciabilità e le principali evidenze visive. Le schermate conservate provengono tutte dal [collaudo finale](docs/evidence/collaudo-finale.md) e sono raccolte in [collaudo](docs/evidence/screenshots/collaudo/).
+Il [documento di collaudo](docs/specs/MuseoFlow_Collaudo_v1.3.docx) raccoglie i test eseguiti, la tracciabilità e le principali evidenze visive. Le schermate conservate provengono tutte dal [collaudo finale](docs/evidence/collaudo-finale.md) e sono raccolte in [collaudo](docs/evidence/screenshots/collaudo/).
 
 ## Note di sicurezza e architettura
 
