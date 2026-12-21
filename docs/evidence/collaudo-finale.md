@@ -13,6 +13,6 @@ Il collaudo del 21 dicembre 2026 è stato eseguito su un progetto Docker Compose
 | End-to-end | Quattro script Playwright per check-in, Smart Booking/dashboard, hardening dell’interfaccia e navigazione per ruolo | Quattro suite superate |
 | Catalogo dopo il ripristino | Playwright con Chrome headless, su viewport desktop e mobile | Sei visite visibili, nessuno scorrimento orizzontale nelle due viewport |
 
-La raccolta contiene 21 screenshot del collaudo, di cui nove inseriti nel documento Word. Le associazioni ai casi d’uso, ai requisiti e ai test di accettazione sono riportate nell’[indice delle evidenze](evidence-index.md). Il dettaglio delle prove è nella [matrice di esecuzione](ta-execution-matrix.md) e nel [documento di collaudo](../specs/MuseoFlow_Collaudo.docx).
+La raccolta contiene 21 screenshot del collaudo, di cui nove inseriti nel documento Word. Le associazioni ai casi d’uso, ai requisiti e ai test di accettazione sono riportate nell’[indice delle evidenze](evidence-index.md). Il dettaglio delle prove è nella [matrice di esecuzione](ta-execution-matrix.md) e nel [documento di collaudo](../specs/MuseoFlow_Collaudo_1.3.docx).
 
 La verifica QR ha coperto il flusso software. Restano fuori dal perimetro di questa esecuzione la prova con fotocamera fisica e una campagna di carico.
