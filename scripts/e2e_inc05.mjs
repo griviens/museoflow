@@ -1,12 +1,10 @@
 import { chromium } from 'playwright';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
-const root = new URL('..', import.meta.url).pathname;
-const envText = await readFile(join(root, '.env'), 'utf8');
-const env = Object.fromEntries(envText.split(/\r?\n/).filter((line) => line && !line.trim().startsWith('#') && line.includes('=')).map((line) => { const i = line.indexOf('='); return [line.slice(0, i).trim(), line.slice(i + 1).trim().replace(/^['"]|['"]$/g, '')]; }));
-const base = process.env.BASE_URL ?? `http://localhost:${env.APP_PORT || 3000}`; const api = `${base}/api/v1`;
+import { root, env, base, browserOptions, fixturePeriod } from './test-environment.mjs';
+const api = `${base}/api/v1`;
 const call = async (path, method = 'GET', body, token) => {
   const response = await fetch(api + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const data = await response.json().catch(() => undefined);
@@ -24,7 +22,7 @@ function romeLocalIso(date, time) {
 }
 const date = dateOffset(3); const stamp = randomBytes(5).toString('hex');
 const admin = await call('/auth/login', 'POST', { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD });
-const visit = await call('/admin/visits', 'POST', { title: 'Percorso di prova', description: 'Verifica consigli e andamento', durationMinutes: 45, availableFrom: '2026-01-01T00:00:00Z', availableUntil: '2029-01-01T00:00:00Z' }, admin.accessToken);
+const visit = await call('/admin/visits', 'POST', { title: 'Percorso di prova', description: 'Verifica consigli e andamento', durationMinutes: 45, ...fixturePeriod() }, admin.accessToken);
 const first = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsAt: romeLocalIso(date, '09:00'), capacity: 10 }, admin.accessToken);
 const preferred = await call('/admin/slots', 'POST', { visitTypeId: visit.id, startsAt: romeLocalIso(date, '15:00'), capacity: 10 }, admin.accessToken);
 const nearNow = new Date(Date.now() + 10 * 60_000); nearNow.setSeconds(0, 0);
@@ -39,9 +37,25 @@ await call('/admin/check-ins', 'POST', { method: 'MANUAL', bookingId: checkedInB
 const today = dateOffset(0);
 
 const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
-  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
-] : [], executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const dashboardQuery = new URLSearchParams({ from: today, to: date, visitTypeId: visit.id });
+const { dailyTrend } = await call(`/admin/dashboard?${dashboardQuery}`, 'GET', undefined, admin.accessToken);
+const maxReserved = Math.max(1, ...dailyTrend.map((point) => point.reservedParticipants));
+async function verifyDailyChart(page) {
+  await page.waitForFunction(({ points, max }) => {
+    const columns = [...document.querySelectorAll('.daily-chart [data-date]')];
+    if (!columns.length || !points.every((point) => columns.some((column) => column.dataset.date === point.date))) return false;
+    return columns.every((column) => {
+      const row = points.find((point) => point.date === column.dataset.date);
+      const bars = column.querySelector('.day-bars');
+      const usableHeight = bars.clientHeight;
+      if (!usableHeight) return false;
+      const plotted = (selector) => bars.querySelector(selector).getBoundingClientRect().height;
+      return Math.abs(plotted('.day-reserved') - (row?.reservedParticipants ?? 0) / max * usableHeight) <= 1
+        && Math.abs(plotted('.day-checkin') - (row?.checkedInParticipants ?? 0) / max * usableHeight) <= 1;
+    });
+  }, { points: dailyTrend, max: maxReserved }, { timeout: 5000 });
+}
+const browser = await chromium.launch(browserOptions);
 const errors = [];
 try {
   const publicPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } }); publicPage.on('pageerror', (error) => errors.push(error.message));
@@ -71,6 +85,7 @@ try {
   if (metrics[0] !== '2' || metrics[1] !== '3' || metrics[2] !== '1' || !metrics[3].includes('33')) throw new Error(`KPI di affluenza non coerenti con i dati sintetici: ${metrics.join(',')}`);
   for (const title of ['Partecipazione registrata', 'Partecipanti per giornata', 'Affluenza per visita', 'Fasce più richieste']) await adminPage.getByRole('heading', { name: title }).waitFor();
   if (await adminPage.locator('.occupancy-row').count() < 3) throw new Error('La dashboard deve mostrare le fasce demo e quelle sintetiche del periodo.');
+  await verifyDailyChart(adminPage);
   await adminPage.screenshot({ path: join(evidence, 'UC-06_dashboard-desktop.png'), fullPage: true });
   const mobilePage = await browser.newPage({ viewport: { width: 390, height: 844 } }); mobilePage.on('pageerror', (error) => errors.push(error.message));
   await mobilePage.goto(`${base}/auth`); await mobilePage.getByLabel('Email').fill(env.ADMIN_EMAIL); await mobilePage.getByLabel('Password').fill(env.ADMIN_PASSWORD); await mobilePage.locator('form').getByRole('button', { name: 'Accedi' }).click();
@@ -79,6 +94,7 @@ try {
   await mobilePage.getByLabel('Dal', { exact: true }).fill(today); await mobilePage.getByLabel('Al', { exact: true }).fill(date); await mobilePage.getByRole('button', { name: 'Aggiorna' }).click();
   await mobilePage.waitForFunction(([fromDate, toDate]) => document.querySelector('.period-caption')?.textContent?.includes(`${fromDate} – ${toDate}`), [today, date]);
   if (await mobilePage.locator('.occupancy-row').count() < 3) throw new Error('La dashboard mobile deve mostrare le fasce del periodo.');
+  await verifyDailyChart(mobilePage);
   await mobilePage.screenshot({ path: join(evidence, 'UC-06_dashboard-mobile.png'), fullPage: true });
   const guest = await browser.newPage();
   guest.on('pageerror', (error) => errors.push(error.message));
@@ -97,6 +113,10 @@ try {
   await guest.goto(`${base}/visits/${visit.id}`);
   await guest.locator('.slot-list li').first().waitFor();
   await guest.getByLabel(/Giorno/).fill(date);
+  await guest.getByRole('button', { name: 'Cerca fasce disponibili' }).click();
+  await guest.getByRole('button', { name: 'Scegli questa fascia' }).first().waitFor();
+  await guest.getByLabel('Numero di visitatori').fill('2');
+  await guest.getByRole('button', { name: 'Scegli questa fascia' }).first().waitFor({ state: 'hidden' });
   await guest.getByRole('button', { name: 'Cerca fasce disponibili' }).click();
   const chosen = guest.locator('.slot-list li').filter({ hasText: preferenceTime });
   await chosen.getByRole('button', { name: 'Scegli questa fascia' }).click();

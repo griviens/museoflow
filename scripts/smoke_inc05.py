@@ -2,22 +2,17 @@
 """Smoke API-003/API-021 through the local Next.js proxy and Compose stack."""
 from datetime import datetime, timedelta
 from http.cookiejar import CookieJar
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor, Request
 from zoneinfo import ZoneInfo
-import json, os, secrets, sys
+import json, secrets
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000').rstrip('/')
+from test_environment import base_url, fixture_period, load_env
+
+BASE = base_url()
 API = BASE + '/api/v1'
-env = dict(os.environ)
-env_path = Path(__file__).resolve().parents[1] / '.env'
-if env_path.exists():
-    for line in env_path.read_text().splitlines():
-        if '=' in line and not line.lstrip().startswith('#'):
-            key, value = line.split('=', 1)
-            env.setdefault(key.strip(), value.strip().strip('"\''))
+env = load_env()
 if not env.get('ADMIN_EMAIL') or not env.get('ADMIN_PASSWORD'):
     raise SystemExit('Configura ADMIN_EMAIL e ADMIN_PASSWORD in .env o nell’ambiente.')
 
@@ -49,7 +44,7 @@ stamp = secrets.token_hex(5)
 admin = call('/auth/login', 'POST', {'email': env['ADMIN_EMAIL'], 'password': env['ADMIN_PASSWORD']})
 admin_token = admin['accessToken']
 date = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).date().isoformat()
-visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin_token, 201)
+visit = call('/admin/visits', 'POST', {'title': f'Smoke INC-05 {stamp}', 'description': 'Verifica Smart Booking e dashboard', 'durationMinutes': 45, **fixture_period()}, admin_token, 201)
 early = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '09:00'), 'capacity': 10}, admin_token, 201)
 late = call('/admin/slots', 'POST', {'visitTypeId': visit['id'], 'startsAt': local_iso(date, '15:00'), 'capacity': 10}, admin_token, 201)
 call(f"/admin/visits/{visit['id']}", 'PATCH', {'status': 'PUBLISHED'}, admin_token)

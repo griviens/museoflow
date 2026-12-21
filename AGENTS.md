@@ -16,7 +16,7 @@ La documentazione funzionale definisce il comportamento osservabile; quella tecn
 - Frontend Next.js/React, TypeScript.
 - Backend NestJS/TypeScript, organizzato per moduli di dominio con responsabilità definite.
 - Database PostgreSQL; utilizzare Prisma con migration versionate per l'implementazione dello schema di riferimento.
-- Docker Compose con servizi `frontend`, `backend`, `db`; un solo punto d'ingresso HTTP per il browser; portabilità cloud-agnostic.
+- Docker Compose con servizi `gateway` (Caddy), `frontend`, `backend` e `db`. Un solo ingresso HTTPS per il browser e portabilità cloud-agnostic.
 - Swagger UI live con `@nestjs/swagger`, sul percorso `/api/v1/docs` nello sviluppo locale; JSON OpenAPI disponibile su `/api/v1/docs/openapi.json`.
 - **Non** introdurre servizi IAM esterni, code, broker, pagamenti, IA generativa, servizi cloud proprietari o altre infrastrutture non specificate.
 
@@ -36,7 +36,7 @@ La documentazione funzionale definisce il comportamento osservabile; quella tecn
 - Impostazioni locali tramite `.env`, da escludere da Git; inserire solo `.env.example` senza segreti.
 - I token nella UI non vanno esposti tramite localStorage; access JWT in memoria, refresh via cookie HttpOnly; proteggere gli endpoint che usano il cookie dai CSRF.
 - Logout e revoca delle sessioni interrompono il rinnovo; l'access JWT già emesso può restare valido fino alla propria scadenza.
-- **Verificare prima di implementare la rilevazione di riutilizzo del refresh token**: lo schema di riferimento conserva soltanto l'hash corrente. Per ricondurre un token già ruotato alla sua sessione servirà una storia dei token o un meccanismo equivalente. Esplicitare l'eventuale evoluzione dello schema e aggiornare diagrammi/migration.
+- La rotazione conserva gli hash precedenti in `refresh_token_history`. La rilevazione di un riutilizzo revoca la sessione associata. Prisma, migration e schema di riferimento documentano la tabella.
 - Le migrazioni Prisma sono l'unica fonte applicata sul DB. `schema.reference.sql` è un modello logico e non va eseguito parallelamente alle migration.
 
 ## Metodo di lavoro

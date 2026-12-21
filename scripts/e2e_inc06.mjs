@@ -1,20 +1,15 @@
 import { chromium } from 'playwright';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 
-const root = new URL('..', import.meta.url).pathname;
-const envText = await readFile(join(root, '.env'), 'utf8');
-const env = Object.fromEntries(envText.split(/\r?\n/).filter((line) => line && !line.trim().startsWith('#') && line.includes('=')).map((line) => { const i = line.indexOf('='); return [line.slice(0, i).trim(), line.slice(i + 1).trim().replace(/^['"]|['"]$/g, '')]; }));
-const base = process.env.BASE_URL ?? `http://localhost:${env.APP_PORT || 3000}`;
+import { root, env, base, browserOptions } from './test-environment.mjs';
 const date = new Date(Date.now() + 15 * 86400000);
 const dateText = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 const timeText = `${dateText}T11:00`;
 const title = `Visita di collaudo ${randomBytes(3).toString('hex')}`;
 const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
-const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
-  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
-] : [], executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const browser = await chromium.launch(browserOptions);
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }); page.on('pageerror', (error) => errors.push(error.message));

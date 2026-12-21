@@ -35,6 +35,18 @@ describe('QR e check-in API-019/020', () => {
     booking.slot.startsAt = new Date(Date.now() - 60 * 60_000); booking.slot.endsAt = new Date(Date.now() - 1);
     await expect(service.resolve({ qrPayload: new QrTokenService().issue(bookingId) })).rejects.toThrow(ConflictException);
   });
+  it('rifiuta la registrazione fuori finestra senza scrivere accesso, stato o evento', async () => {
+    const now = Date.now();
+    booking.slot.startsAt = new Date(now + 31 * 60_000);
+    booking.slot.endsAt = new Date(now + 90 * 60_000);
+    await expect(service.checkIn({ method: 'MANUAL', bookingId }, operatorId)).rejects.toThrow(ConflictException);
+    booking.slot.startsAt = new Date(now - 60 * 60_000);
+    booking.slot.endsAt = new Date(now - 1);
+    await expect(service.checkIn({ method: 'MANUAL', bookingId }, operatorId)).rejects.toThrow(ConflictException);
+    expect(prisma.tx.checkIn.create).not.toHaveBeenCalled();
+    expect(prisma.tx.booking.update).not.toHaveBeenCalled();
+    expect(prisma.tx.bookingEvent.create).not.toHaveBeenCalled();
+  });
   it('registra una sola volta ingresso manuale e scrive lo stato', async () => {
     const result = await service.checkIn({ method: 'MANUAL', bookingId }, operatorId);
     expect(result.method).toBe('MANUAL'); expect(booking.status).toBe('CHECKED_IN');

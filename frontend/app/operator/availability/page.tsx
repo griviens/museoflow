@@ -11,9 +11,11 @@ function today() { return museumDay(new Date()); }
 function time(value: string) { return new Date(value).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }); }
 
 export default function OperatorAvailabilityPage() {
-  const [user, setUser] = useState<Profile | null>(null); const [date, setDate] = useState(today); const [items, setItems] = useState<VisitSlots[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  const [user, setUser] = useState<Profile | null>(null); const [date, setDate] = useState(''); const [items, setItems] = useState<VisitSlots[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
   const [visits, setVisits] = useState<Visit[]>([]);
   const [visitId, setVisitId] = useState('');
+  // Resolve the museum date after hydration so cached HTML stays valid across midnight.
+  useEffect(() => { setDate(today()); }, []);
   useEffect(() => { profile().then((current) => { if (!current || !['OPERATOR', 'ADMIN'].includes(current.role)) throw new Error('Area riservata al personale.'); setUser(current); }).catch((e: Error) => setError(e.message)); }, []);
   useEffect(() => {
     if (!user) return;
@@ -37,7 +39,7 @@ export default function OperatorAvailabilityPage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [date, visitId, visits]);
-  const dateLabel = useMemo(() => new Date(`${date}T12:00:00`).toLocaleDateString('it-IT', { dateStyle: 'full' }), [date]);
+  const dateLabel = useMemo(() => date ? new Date(`${date}T12:00:00`).toLocaleDateString('it-IT', { dateStyle: 'full' }) : '', [date]);
   if (error && !user) return <main className="catalog"><Link href="/">← MuseoFlow</Link><p className="notice error" role="alert">{error}</p></main>;
   return <main className="catalog admin"><Link href="/">← MuseoFlow</Link><p className="label">CONSULTAZIONE OPERATIVA</p><h1>Disponibilità visite</h1><p>Fasce pubblicate e occupazione prevista. Questa vista è in sola consultazione.</p>
     <section className="admin-section search-form"><label>Visita<select value={visitId} onChange={(event) => setVisitId(event.target.value)}>{visits.map((visit) => <option key={visit.id} value={visit.id}>{visit.title}</option>)}</select></label><label>Giornata<input aria-label="Giornata" type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label><p>{dateLabel}</p></section>

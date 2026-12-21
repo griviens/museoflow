@@ -35,7 +35,7 @@ export class VisitsController {
   create(@Body() dto: UpsertVisitDto) { return this.visits.create(dto); }
 
   @Patch('admin/visits/:id') @UseGuards(JwtAuthGuard, RolesGuard) @Roles('ADMIN') @ApiBearerAuth('bearerAuth')
-  @ApiOperation({ operationId: 'api013_aggiorna_visita_e_stato', summary: 'API-013 Aggiorna visita e stato', description: 'Modifica i dati e il periodo della visita; il nuovo range deve includere le fasce future configurate.' })
+  @ApiOperation({ operationId: 'api013_aggiorna_visita_e_stato', summary: 'API-013 Aggiorna visita e stato', description: 'Modifica i dati e il periodo della visita; il nuovo periodo deve includere integralmente le fasce già configurate.' })
   @ApiParam({ name: 'id', format: 'uuid' }) @ApiOkResponse({ type: VisitAdminDto }) @ApiResponse({ status: 400, type: ErrorResponseDto }) @ApiResponse({ status: 401, type: ErrorResponseDto }) @ApiResponse({ status: 403, type: ErrorResponseDto }) @ApiResponse({ status: 404, type: ErrorResponseDto }) @ApiResponse({ status: 409, type: ErrorResponseDto }) @ApiResponse({ status: 500, type: ErrorResponseDto })
   update(@Param('id', new ParseUUIDPipe()) id: string, @Body() dto: UpdateVisitDto) { return this.visits.update(id, dto); }
 }

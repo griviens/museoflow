@@ -124,21 +124,27 @@ Per eseguire lint, build e test automatici serve Node.js 20.19 o successivo e np
 
 ```bash
 npm ci
+npm run db:generate
 npm run lint
 npm run build
 npm test --workspace @museoflow/backend -- --runInBand
 npm run verify:contracts
 ```
 
-I test UI Playwright richiedono Google Chrome disponibile sul sistema:
+Gli smoke test e Playwright usano HTTPS per impostazione predefinita. Imposta `BASE_URL` se usi un indirizzo diverso e configura la CA come indicato sopra. Per gli smoke Python puoi anche passare l’indirizzo come primo argomento.
+
+Playwright cerca Google Chrome nel percorso standard della piattaforma. Se Chrome è installato altrove, imposta `CHROME_EXECUTABLE_PATH`. Per acquisire una serie separata di schermate, imposta `EVIDENCE_DIR`.
 
 ```bash
 npm run test:ui:inc04
 npm run test:ui:inc05
 npm run test:ui:inc06
+npm run test:ui:navigation
 ```
 
 Le evidenze screenshot sono catalogate in `docs/evidence/evidence-index.md`; la matrice di test è in `docs/evidence/ta-execution-matrix.md`.
+
+Il [documento di collaudo](docs/specs/MuseoFlow_Collaudo.docx) raccoglie i test eseguiti, la tracciabilità e le principali evidenze visive. Le schermate conservate provengono tutte dal [collaudo finale](docs/evidence/collaudo-finale.md) e sono raccolte in [collaudo](docs/evidence/screenshots/collaudo/).
 
 ## Note di sicurezza e architettura
 
@@ -154,5 +160,5 @@ Le evidenze screenshot sono catalogate in `docs/evidence/evidence-index.md`; la 
 - `backend/` — API NestJS e test.
 - `database/` — schema Prisma, migration e seed.
 - `docs/specs/` — specifiche funzionali e tecniche.
-- `docs/api/` — contratto OpenAPI e indice delle API.
+- `docs/api/` — contratto OpenAPI in YAML e JSON.
 - `docs/evidence/` — risultati di test e schermate.

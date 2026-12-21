@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const baseUrl = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+import { base as baseUrl } from './test-environment.mjs';
 const require = createRequire(join(root, 'backend/package.json'));
 const yaml = require('js-yaml');
 const sourceYaml = await readFile(join(root, 'docs/api/openapi.yaml'), 'utf8');

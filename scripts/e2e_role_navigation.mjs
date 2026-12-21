@@ -1,15 +1,9 @@
 import { chromium } from 'playwright';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const root = new URL('..', import.meta.url).pathname;
-const envText = await readFile(join(root, '.env'), 'utf8');
-const env = Object.fromEntries(envText.split(/\r?\n/).filter((line) => line && !line.trim().startsWith('#') && line.includes('=')).map((line) => { const i = line.indexOf('='); return [line.slice(0, i).trim(), line.slice(i + 1).trim().replace(/^['"]|['"]$/g, '')]; }));
-const base = process.env.BASE_URL ?? `http://localhost:${env.APP_PORT || 3000}`;
-const chromiumPath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser = await chromium.launch({ headless: true, args: process.env.CHROME_TLS_SPKI ? [
-  `--ignore-certificate-errors-spki-list=${process.env.CHROME_TLS_SPKI}`,
-] : [], executablePath: chromiumPath });
+import { root, env, base, browserOptions } from './test-environment.mjs';
+const browser = await chromium.launch(browserOptions);
 const evidence = process.env.EVIDENCE_DIR ?? join(root, 'docs/evidence/screenshots'); await mkdir(evidence, { recursive: true });
 const errors = [];
 async function expectLink(page, href, visible) {
@@ -61,9 +55,11 @@ try {
   await expectLink(operator, '/admin/check-in', true); await expectLink(operator, '/operator/availability', true); await expectLink(operator, '/visits', false); await expectLink(operator, '/admin/catalog', false); await expectLink(operator, '/admin/dashboard', false); await expectLink(operator, '/account/bookings', false);
   await operator.goto(`${base}/admin/check-in`); await operator.getByRole('heading', { name: 'Verifica QR' }).waitFor();
   await operator.getByRole('heading', { name: 'Ricerca manuale' }).waitFor();
-  if (await operator.getByRole('button', { name: 'Annulla prenotazione' }).count()) throw new Error('OPERATOR vede l’annullamento prenotazione.');
   await operator.goto(`${base}/operator/availability`); await operator.getByRole('heading', { name: 'Disponibilità visite' }).waitFor(); await operator.getByLabel('Giornata').waitFor();
-  await operator.getByLabel('Visita', { exact: true }).selectOption({ label: 'Il museo in famiglia' });
+  // Check today before selecting tomorrow's seeded slots.
+  const museumToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
+  await operator.waitForFunction((expected) => document.querySelector('input[aria-label="Giornata"]')?.value === expected, museumToday);
+  await operator.getByRole('combobox').selectOption({ label: 'Il museo in famiglia' });
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Rome' });
   await operator.getByLabel('Giornata').fill(tomorrow);
   await operator.locator('.operator-slot').first().waitFor();

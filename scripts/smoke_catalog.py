@@ -2,28 +2,19 @@
 """Smoke test API catalogo via frontend/Compose; ADMIN_EMAIL/ADMIN_PASSWORD da ambiente o .env."""
 from datetime import datetime, timedelta
 from http.cookiejar import CookieJar
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor, Request
 from zoneinfo import ZoneInfo
-import json, os, sys
+import json
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000').rstrip('/')
+from test_environment import base_url, fixture_period, load_env
 
-def env_file():
-    values = {}
-    path = Path(__file__).resolve().parents[1] / '.env'
-    if path.exists():
-        for line in path.read_text().splitlines():
-            if '=' in line and not line.lstrip().startswith('#'):
-                key, value = line.split('=', 1)
-                values[key.strip()] = value.strip().strip('"\'')
-    return values
+BASE = base_url()
 
-configured = env_file()
-email = os.environ.get('ADMIN_EMAIL') or configured.get('ADMIN_EMAIL')
-password = os.environ.get('ADMIN_PASSWORD') or configured.get('ADMIN_PASSWORD')
+env = load_env()
+email = env.get('ADMIN_EMAIL')
+password = env.get('ADMIN_PASSWORD')
 if not email or not password:
     raise SystemExit('Configura ADMIN_EMAIL e ADMIN_PASSWORD in .env o nell’ambiente.')
 opener = build_opener(HTTPCookieProcessor(CookieJar()))
@@ -47,7 +38,7 @@ def call(path, method='GET', payload=None, token=None, expected=200):
 login = call('/api/v1/auth/login', 'POST', {'email': email, 'password': password})
 token = login['accessToken']
 stamp = datetime.now().strftime('%Y%m%d%H%M%S')
-visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, token, 201)
+visit = call('/api/v1/admin/visits', 'POST', {'title': f'Smoke catalogo {stamp}', 'description': 'Test automatico incrementale', 'durationMinutes': 45, **fixture_period()}, token, 201)
 visit_id = visit['id']
 assert visit['status'] == 'DRAFT'
 assert all(item['id'] != visit_id for item in call('/api/v1/public/visits')['items'])
@@ -70,6 +61,10 @@ call(f'/api/v1/admin/visits/{visit_id}', 'PATCH',
 call('/api/v1/admin/slots', 'POST',
      {'visitTypeId': visit_id, 'startsAt': slot['endsAt'], 'capacity': 8}, token, 400)
 call(f'/api/v1/admin/visits/{visit_id}', 'PATCH', {'availableUntil': slot['startsAt']}, token, 400)
+# A nonempty range that truncates the existing slot must fail and leave the period unchanged.
+truncated_end = (rome_start + timedelta(minutes=44)).isoformat()
+call(f'/api/v1/admin/visits/{visit_id}', 'PATCH', {'availableUntil': truncated_end}, token, 409)
+assert call(f'/api/v1/public/visits/{visit_id}')['availableUntil'] == slot['endsAt']
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'CLOSED'}, token)
 assert slot['status'] == 'CLOSED'
 slot = call(f"/api/v1/admin/slots/{slot['id']}", 'PATCH', {'status': 'OPEN'}, token)

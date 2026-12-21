@@ -5,7 +5,6 @@ let refreshAt = 0;
 let inFlight: Promise<string | null> | null = null;
 export type Profile = { id: string; email: string; displayName: string; role: 'VISITOR' | 'OPERATOR' | 'ADMIN' };
 export type AuthResult = { accessToken: string; tokenType: 'Bearer'; expiresIn: number; user: Profile };
-export function currentAccessToken() { return accessToken; }
 function keep(result: AuthResult) { accessToken = result.accessToken; refreshAt = Date.now() + Math.max(0, result.expiresIn - 30) * 1000; return result; }
 async function send<T>(path: string, init: RequestInit = {}) {
   const response = await fetch(`/api/v1${path}`, { ...init, credentials: 'include', headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers } });

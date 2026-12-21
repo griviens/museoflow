@@ -2,25 +2,19 @@
 """HTTP smoke for QR ownership, operator validation, check-in and cancellation."""
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
-import json, os, secrets, sys
+import json, secrets
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000').rstrip('/')
+from test_environment import base_url, fixture_period, load_env
 
-def env_file():
-    values = {}; path = Path(__file__).resolve().parents[1] / '.env'
-    if path.exists():
-        for line in path.read_text().splitlines():
-            if '=' in line and not line.lstrip().startswith('#'):
-                key, value = line.split('=', 1); values[key.strip()] = value.strip().strip('"\'')
-    return values
+BASE = base_url()
 
-env = env_file()
+env = load_env()
+
 def secret(name):
-    value = os.environ.get(name) or env.get(name)
+    value = env.get(name)
     if not value: raise SystemExit(f'Configura {name} in .env o nell’ambiente.')
     return value
 
@@ -41,7 +35,7 @@ def expect(path, wanted, method='GET', payload=None, token=None):
 
 admin = expect('/api/v1/auth/login', 200, 'POST', {'email': secret('ADMIN_EMAIL'), 'password': secret('ADMIN_PASSWORD')})['accessToken']
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke check-in {stamp}', 'description': 'Verifica QR/check-in', 'durationMinutes': 45, **fixture_period()}, admin)
 def make_slot(days=0):
     local = datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=days, minutes=15)
     local = local.replace(second=0, microsecond=0)
@@ -78,8 +72,17 @@ with ThreadPoolExecutor(max_workers=2) as pool: checkin_statuses = sorted(pool.m
 assert checkin_statuses == [201, 409], f'Concorrenza check-in inattesa: {checkin_statuses}'
 cancel_slot = make_slot(2); cancel_booking = expect('/api/v1/me/bookings', 201, 'POST', {'slotId': cancel_slot['id'], 'participants': 1}, visitor)
 cancel_qr = expect(f"/api/v1/me/bookings/{cancel_booking['id']}/qr", 200, token=visitor)['qrPayload']
-cancelled = expect(f"/api/v1/admin/bookings/{cancel_booking['id']}/cancel", 200, 'POST', token=admin)
+operator = expect('/api/v1/auth/login', 200, 'POST', {
+    'email': secret('OPERATOR_EMAIL'), 'password': secret('OPERATOR_PASSWORD'),
+})['accessToken']
+def reserved_seats():
+    slots = expect(f"/api/v1/admin/slots?visitTypeId={visit['id']}", 200, token=operator)
+    return next(slot['reservedSeats'] for slot in slots if slot['id'] == cancel_slot['id'])
+
+assert reserved_seats() == 1
+cancelled = expect(f"/api/v1/admin/bookings/{cancel_booking['id']}/cancel", 200, 'POST', token=operator)
 assert cancelled['status'] == 'CANCELLED' and cancelled['qrAvailable'] is False
+assert reserved_seats() == 0
 expect(f"/api/v1/me/bookings/{cancel_booking['id']}/qr", 409, token=visitor)
 expect('/api/v1/admin/qr/resolve', 409, 'POST', {'qrPayload': cancel_qr}, admin)
 expect(f"/api/v1/admin/visits/{visit['id']}", 200, 'PATCH', {'status': 'ARCHIVED'}, admin)

@@ -2,24 +2,19 @@
 """HTTP smoke for booking ownership, history, cancellation and last-seat concurrency."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
-import json, os, secrets, sys
+import json, os, secrets
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3000').rstrip('/')
+from test_environment import base_url, fixture_period, load_env
 
-def read_env():
-    result = {}; path = Path(__file__).resolve().parents[1] / '.env'
-    if path.exists():
-        for line in path.read_text().splitlines():
-            if '=' in line and not line.lstrip().startswith('#'):
-                key, value = line.split('=', 1); result[key.strip()] = value.strip().strip('"\'')
-    return result
+BASE = base_url()
 
-env = read_env(); admin_email = os.environ.get('ADMIN_EMAIL') or env.get('ADMIN_EMAIL'); admin_password = os.environ.get('ADMIN_PASSWORD') or env.get('ADMIN_PASSWORD')
+env = load_env()
+admin_email = env.get('ADMIN_EMAIL')
+admin_password = env.get('ADMIN_PASSWORD')
 if not admin_email or not admin_password: raise SystemExit('Configura ADMIN_EMAIL e ADMIN_PASSWORD in .env o nell’ambiente.')
 
 def call(path, method='GET', payload=None, token=None, extra_headers=None):
@@ -50,7 +45,7 @@ for old_visit in expect('/api/v1/public/visits', 200)['items']:
             expect(f"/api/v1/admin/slots/{old_slot['id']}", 200, 'PATCH', {'status': 'CANCELLED'}, admin)
         expect(f"/api/v1/admin/visits/{old_visit['id']}", 200, 'PATCH', {'status': 'ARCHIVED'}, admin)
 stamp = secrets.token_hex(5)
-visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45, 'availableFrom': '2026-01-01T00:00:00Z', 'availableUntil': '2029-01-01T00:00:00Z'}, admin)
+visit = expect('/api/v1/admin/visits', 201, 'POST', {'title': f'Smoke booking {stamp}', 'description': 'Test concorrenza', 'durationMinutes': 45, **fixture_period()}, admin)
 visit_id = visit['id']
 local_start = (datetime.now(ZoneInfo('Europe/Rome')) + timedelta(days=3)).replace(hour=13, minute=20, second=0, microsecond=0)
 start_utc = local_start.astimezone(ZoneInfo('UTC')).isoformat().replace('+00:00', 'Z')
@@ -91,7 +86,7 @@ assert new_booking['status'] == 'CONFIRMED'
 expect(f"/api/v1/me/bookings/{new_booking['id']}/cancel", 200, 'POST', token=visitors[loser][0])
 assert expect('/api/v1/me/bookings?scope=cancelled', 200, token=visitors[winner][0])['total'] == 1
 expect(f'/api/v1/admin/visits/{visit_id}', 200, 'PATCH', {'status': 'ARCHIVED'}, admin)
-origin = os.environ.get('APP_ORIGIN') or env.get('APP_ORIGIN') or 'http://localhost:3000'
+origin = os.environ.get('APP_ORIGIN') or BASE
 expect('/api/v1/auth/logout', 204, 'POST', token=admin, extra_headers={'Cookie': admin_cookie, 'Origin': origin})
 for visitor in visitors: expect('/api/v1/auth/logout', 204, 'POST', token=visitor[0], extra_headers={'Cookie': visitor[1], 'Origin': origin})
 print('OK: API-004/023/024/026; due visitor, ownership, storico, annullamento e concorrenza ultimo posto (1 confermata, 1 rifiutata).')

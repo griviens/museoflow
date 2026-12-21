@@ -11,3 +11,4 @@ coverage/
 .codex/
 
 /museoflow-local-ca.crt
+__pycache__/

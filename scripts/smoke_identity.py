@@ -2,13 +2,14 @@
 """E2E smoke Identity attraverso il solo ingresso HTTP Compose."""
 import json
 import secrets
-import sys
 from concurrent.futures import ThreadPoolExecutor
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:3000'
+from test_environment import base_url
+
+base = base_url()
 origin = base.rstrip('/').replace('127.0.0.1', 'localhost')
 email = f"bootstrap-{secrets.token_hex(6)}@example.test"
 password = 'MuseoFlow-Test-' + secrets.token_urlsafe(16)

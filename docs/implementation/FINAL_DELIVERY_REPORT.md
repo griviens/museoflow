@@ -2,6 +2,9 @@
 
 Data collaudo: 17/12/2026. L’incremento 6 consolida e documenta il prototipo degli incrementi 0–5, senza aggiungere funzionalità applicative o modificare le specifiche funzionali.
 
+
+Questo rapporto descrive il collaudo del 17 dicembre. Per i risultati successivi consultare il [documento Word di collaudo](../specs/MuseoFlow_Collaudo.docx), la [matrice corrente TA-01–TA-20](../evidence/ta-execution-matrix.md) e l’[indice delle evidenze](../evidence/evidence-index.md).
+
 ## Struttura e componenti
 
 - `frontend/` contiene l’app Next.js/React e il proxy browser `/api/v1`.
